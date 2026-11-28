@@ -37,23 +37,23 @@ P=[
 ('vicks','Vicks VapoRub','فيكس','med','jar','#005a2b','VapoRub','زكام'),
 ('glucophage-500','Glucophage 500mg','جلوكوفاج ٥٠٠','med','box','#6e2c8c','500mg','metformin ميتفورمين سكر'),
 ('lantus','Lantus SoloStar','لانتوس سولوستار','med','pen','#6a1b9a','SoloStar','insulin glargine انسولين سكر ثلاجة'),
-('novorapid','NovoRapid FlexPen','نوفورابيد فليكس بن','med','pen','#f36f21','FlexPen','insulin aspart انسولين سكر ثلاجة'),
-('ozempic','Ozempic Pen','أوزمبيك','med','pen','#0d7c8c','Pen','semaglutide سيماجلوتايد سكر ثلاجة'),
+('novorapid','Humalog KwikPen','هيومالوج كويك بن','med','pen','#8a1538','KwikPen','insulin lispro novorapid انسولين نوفورابيد سكر ثلاجة'),
+('ozempic','Mounjaro KwikPen','مونجارو','med','pen','#5b2c83','KwikPen','tirzepatide ozempic تيرزيباتايد اوزمبيك سكر تخسيس ثلاجة'),
 ('concor-5','Concor 5mg','كونكور ٥','med','box','#c8102e','5mg','bisoprolol بيسوبرولول ضغط'),
-('lipitor-20','Lipitor 20mg','ليبيتور ٢٠','med','box','#0a4c97','20mg','atorvastatin اتورفاستاتين كوليسترول'),
-('aspocid','Aspocid 81mg','أسبوسيد ٨١','med','box','#e41f26','81mg','aspirin اسبرين'),
+('lipitor-20','Atorva 20mg','أتورفا ٢٠','med','box','#0a4c97','20mg','atorvastatin lipitor اتورفاستاتين ليبيتور كوليسترول'),
+('aspocid','Jusprin 81mg','جسبرين ٨١','med','box','#e41f26','81mg','aspirin aspocid اسبرين اسبوسيد'),
 ('eltroxin','Eltroxin 50mcg','التروكسين ٥٠','med','box','#00539b','50mcg','levothyroxine ليفوثيروكسين غدة'),
 ('systane','Systane Eye Drops','سيستين قطرة عين','med','drops','#0067b1','Ultra','قطرة عين جفاف'),
 ('fucidin','Fucidin Cream','فيوسيدين كريم','med','tube','#e4002b','Cream','fusidic acid فيوسيديك مرهم'),
-('bepanthen','Bepanthen Ointment','بيبانثين مرهم','med','tube','#0a5ea8','Ointment','dexpanthenol مرهم حفاض'),
+('bepanthen','Bepanthen Baby Ointment','بيبانثين مرهم أطفال','med','tube','#0a5ea8','Ointment','dexpanthenol مرهم حفاض'),
 ('daktarin','Daktarin Cream','دكتارين كريم','med','tube','#e2231a','Cream','miconazole ميكونازول فطريات'),
 ('betadine','Betadine Solution','بيتادين','med','syrup','#7b3f00','10%','povidone iodine مطهر'),
 ('prospan','Prospan Syrup','بروسبان شراب','med','syrup','#1b8a3a','Syrup','ivy leaf كحة سعال'),
 ('mucosolvan','Mucosolvan Syrup','ميوكوسولفان شراب','med','syrup','#0067a6','Syrup','ambroxol امبروكسول كحة بلغم'),
 ('centrum','Centrum Multivitamin','سنتروم','med','bottle','#004b87','Multi','فيتامين vitamins'),
-('vitd3','Vitamin D3 Drops','فيتامين د قطرات','med','drops','#f2a900','D3','vitamin d فيتامين دال'),
-('omega3','Omega 3','أوميغا ٣','med','bottle','#f39c12','1000mg','fish oil زيت السمك'),
-('lacteol','Lacteol','لاكتيول','med','box','#0098d4','Probiotic','بروبيوتيك ثلاجة'),
+('vitd3','Vidrop Vitamin D3 Drops','فيدروب فيتامين د قطرات','med','drops','#f2a900','D3','vitamin d فيتامين دال'),
+('omega3','Solgar Omega-3','سولجار أوميغا ٣','med','bottle','#f39c12','1000mg','omega fish oil اوميغا اوميجا زيت السمك'),
+('lacteol','Enterogermina','إنتروجيرمينا','med','box','#0098d4','Probiotic','probiotic lacteol بروبيوتيك لاكتيول اسهال'),
 # ---- skincare (عناية بالبشرة) ----
 ('cerave-cream','CeraVe Moisturizing Cream','سيرافي كريم مرطب','skin','jar','#0060a9','Moisturizing','سيرافي مرطب'),
 ('cerave-foaming','CeraVe Foaming Cleanser','سيرافي غسول رغوي','skin','pump','#0060a9','Foaming','غسول سيرافي'),
@@ -64,15 +64,15 @@ P=[
 ('ordinary-niacinamide','The Ordinary Niacinamide 10% + Zinc','ذا أوردينري نياسيناميد','skin','serum','#222222','Niacinamide','اوردينري سيروم'),
 ('ordinary-ha','The Ordinary Hyaluronic Acid 2% + B5','ذا أوردينري هيالورونيك','skin','serum','#222222','Hyaluronic','اوردينري سيروم'),
 ('ordinary-retinol','The Ordinary Retinol 0.5%','ذا أوردينري ريتينول','skin','serum','#222222','Retinol 0.5%','اوردينري ريتينول ثلاجة'),
-('vitc-serum','Vitamin C Serum','سيروم فيتامين سي','skin','serum','#f28c00','Vitamin C','فيتامين سي سيروم ثلاجة'),
-('retinol-cream','Retinol Cream','كريم ريتينول','skin','jar','#8e44ad','Retinol','ريتينول'),
+('vitc-serum','Revox Just Vitamin C 20% Serum','ريفوكس سيروم فيتامين سي','skin','serum','#f28c00','Vitamin C','vitamin c فيتامين سي سيروم ثلاجة'),
+('retinol-cream','Hanskin Retinol Cream','هانسكين كريم ريتينول','skin','jar','#8e44ad','Retinol','retinol ريتينول'),
 ('bioderma-sensibio','Bioderma Sensibio H2O','بيوديرما ميسيلار','skin','bottle','#e5007e','H2O','ميسيلار مزيل مكياج'),
 ('avene-water','Avène Thermal Spring Water','أفين ماء حراري','skin','spray','#e6007e','Thermal Water','افين بخاخ'),
 ('cetaphil','Cetaphil Gentle Skin Cleanser','سيتافيل غسول لطيف','skin','pump','#0067b1','Gentle','غسول سيتافيل'),
 ('vichy-m89','Vichy Minéral 89','فيشي مينرال ٨٩','skin','serum','#00205b','Minéral 89','فيشي سيروم'),
 ('neutrogena-hb','Neutrogena Hydro Boost','نيتروجينا هيدرو بوست','skin','jar','#0071ce','Hydro Boost','نيتروجينا مرطب'),
 ('nivea-creme','NIVEA Creme','نيفيا كريم','skin','jar','#0e2a6b','Creme','نيفيا'),
-('eucerin-urea','Eucerin UreaRepair','يوسيرين يوريا','skin','tube','#003e7e','UreaRepair','يوسيرين'),
+('eucerin-urea','Eucerin UreaRepair 10% Lotion','يوسيرين يوريا لوشن','skin','tube','#003e7e','UreaRepair','eucerin urea يوسيرين'),
 ('garnier-micellar','Garnier Micellar Water','غارنييه ميسيلار','skin','bottle','#e5007d','Micellar','قارنييه مزيل مكياج'),
 ('vaseline-lip','Vaseline Lip Therapy','فازلين شفايف','skin','jar','#5aa0d0','Lip','فازلين شفايف'),
 ]
@@ -128,22 +128,26 @@ def svg(form,c,name,sub,cat):
 <rect x="48" y="62" width="64" height="24" fill="{c}"/>{label(80,79,60,b,13)}{label(80,108,58,sub,11,c)}'''
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160"><rect width="160" height="160" fill="{bg}"/>{body}</svg>\n'
 CRED=json.load(open(pathlib.Path(__file__).resolve().parent/'photo_credits.json'))
+SRC=json.load(open(pathlib.Path(__file__).resolve().parent/'photo_sources.json'))
 cat=[]
 for (i,en,ar,c,form,col,sub,kw) in P:
     open(f'{OUT}/img/{i}.svg','w').write(svg(form,col,en,sub,c))
     ar=ar.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩','0123456789'))
     e={'id':i,'en':en,'ar':ar,'cat':c,'img':f'catalog/img/{i}.svg','kw':kw,'gtin':[]}
-    if i in CRED:  # real photo with an open licence (see tools/photo_credits.json)
-        cr=CRED[i]; e['img']=f'catalog/img/{i}.jpg'; e['credit']=f"{cr['by']}, {cr['lic']}"; e['src']=cr['src']
-        if cr.get('gtin'): e['gtin']=[cr['gtin']]
+    if i in CRED and CRED[i].get('gtin'): e['gtin']=[CRED[i]['gtin']]  # barcodes found on Open Food/Beauty Facts
+    if os.path.exists(f'{OUT}/img/{i}.jpg'):  # clean pharmacy photo (front), see tools/photo_sources.json
+        e['img']=f'catalog/img/{i}.jpg'
+        if os.path.exists(f'{OUT}/img/{i}-back.jpg'): e['img2']=f'catalog/img/{i}-back.jpg'
+        if i in SRC: e['credit']='Nahdi Online'; e['src']=SRC[i]['page']
     cat.append(e)
 with open(f'{OUT}/catalog.js','w') as f:
     f.write('''/* Mini Pharmacy built-in catalog: common medicines and skincare in Saudi Arabia.
    Each entry: id, en (English name), ar (Arabic name), cat (med|skin), img (picture path),
    kw (extra search words, e.g. the generic/scientific name), gtin (box barcodes, GTIN-14, if known).
-   Pictures: real photos (.jpg) come from Wikimedia Commons, Open Food Facts and Open Beauty Facts
-   under open licences; credit + src say who took each one (also listed in catalog/credits.html).
-   Products without an open-licence photo use a simple drawing (.svg).
+   Pictures: img = front photo, img2 = back photo (when there is one). The photos are the product
+   pictures from the Nahdi Online pharmacy site (src = the product page), cleaned to a plain white
+   background. They belong to their owners; this school project uses them only to show which box is which.
+   The .svg drawings are kept only so products saved earlier still show a picture.
    This file is made by tools/make_catalog.py: edit that script and run it again.
    To add a product: copy one line and change it. */
 window.MPH_CATALOG=[\n''')
@@ -155,7 +159,7 @@ rows=''.join(f'<tr><td>{esc(x["en"])}</td><td><a href="{esc(x["src"])}">{esc(x["
 open(f'{OUT}/credits.html','w').write(f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Photo credits</title>
 <style>body{{font:15px/1.5 system-ui,sans-serif;margin:0 auto;max-width:720px;padding:16px;background:#fff;color:#111}}td{{padding:6px 8px;border-bottom:1px solid #ddd;vertical-align:top}}a{{color:#00754a;overflow-wrap:anywhere}}</style></head><body>
 <h1>Photo credits / مصادر الصور</h1>
-<p>These product photos are used under their open licences (Creative Commons or public domain). Photos were resized and cropped. Other products show a simple drawing made for this app.</p>
-<p dir="rtl">صور المنتجات هذي مأخوذة من مواقع تسمح بإعادة استخدامها، ومكتوب جنب كل صورة مين صوّرها ورخصتها. تم تصغير الصور وقصّها. باقي المنتجات لها رسمة بسيطة سويناها للتطبيق.</p>
+<p>The product photos come from the product pages of Nahdi Online (nahdionline.com). They were resized and put on a plain white background. The photos and the brands belong to their owners. This app uses them only to help a family recognise their own medicines.</p>
+<p dir="rtl">صور المنتجات مأخوذة من صفحات المنتجات في موقع صيدلية النهدي (nahdionline.com)، وصغّرناها وخلّينا خلفيتها بيضاء. الصور والعلامات التجارية ملك أصحابها، والتطبيق يستخدمها بس عشان العائلة تعرف أدويتها.</p>
 <table>{rows}</table><p><a href="../">Back to the app / رجوع للتطبيق</a></p></body></html>
 """)

@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
+[hidden]{display:none!important}
 /* VOICE everyday home tool, calm and clinical, for a family or team
    IDEA a medicine box label: flat printed blocks, bold names, expiry stamps
    PICTURE the fridge itself on an emerald block; its door swings open when the lock is released
@@ -70,6 +71,14 @@ h2{font-size:18px;margin:24px 0 6px}
 .thumb{width:56px;height:56px;border-radius:10px;display:grid;place-items:center;font:800 22px "Schibsted Grotesk",sans-serif;overflow:hidden;background:var(--em);color:#0b0b0b}
 .thumb.skin{background:var(--pk);color:#7a2140}
 .thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.has{background:#fff;border:1px solid var(--line)}
+.thumb.has img{object-fit:contain}
+button.thumb{padding:0;cursor:zoom-in}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.views figure{margin:0;text-align:center}
+.views img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px}
+.views figcaption{font-size:14px;color:var(--mute);margin-top:4px}
+.ph .thumb+.thumb{margin-inline-start:-4px}
 .info{background:none;border:0;padding:0;text-align:start}
 .info b{display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
 .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:4px}
@@ -255,7 +264,7 @@ nav button[aria-current=page] svg{color:var(--emd)}
       </div>
       <label class="f"><span data-t="batch"></span><input type="text" id="f-batch" autocomplete="off" dir="ltr"></label>
       <div class="f"><span data-t="photo"></span>
-        <div class="ph"><div class="thumb" id="f-prev"></div>
+        <div class="ph"><button type="button" class="thumb" id="f-prev"></button><button type="button" class="thumb" id="f-prev2" hidden></button>
           <label><input class="hid" type="file" id="f-photo" accept="image/*" capture="environment"><span data-t="photoBtn"></span></label>
         </div>
         <p class="note" id="f-pnote" hidden data-t="autoPhoto"></p>
@@ -319,6 +328,13 @@ nav button[aria-current=page] svg{color:var(--emd)}
     <div class="pad" id="pad"></div>
   </div>
 </div>
+<div class="modal" id="viewm" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h3 id="viewt" dir="auto"></h3>
+    <div class="views" id="views"></div>
+    <button class="btn alt" type="button" id="viewclose" data-t="close" style="width:100%"></button>
+  </div>
+</div>
 <div class="modal" id="askm" role="dialog" aria-modal="true">
   <div class="sheet">
     <h3 id="askq"></h3>
@@ -347,8 +363,8 @@ nav button[aria-current=page] svg{color:var(--emd)}
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const T={
-ar:{app:'الصيدلية الصغيرة',home:'الرئيسية',stock:'المخزون',add:'إضافة',alerts:'التنبيهات',prefs:'الإعدادات',temp:'حرارة الثلاجة',range:'النطاق المناسب {a} إلى {b}°م',locked:'الثلاجة مقفلة',unlocked:'الثلاجة مفتوحة',unlock:'افتح القفل',lockNow:'اقفل الحين',relock:'تنقفل تلقائيًا بعد {s} ثانية',sim:'الثلاجة هنا محاكاة، وأول ما نربط ESP32 تصير القراءات حقيقية.',total:'منتج',soonN:'قرّب ينتهي',expN:'منتهي',soon:'قرّب ينتهي',allGood:'كل المنتجات صلاحيتها سليمة.',all:'الكل',med:'أدوية',skin:'سكن كير',search:'ابحث بالاسم أو الكود',ok:'سليم',warn:'قرّب',bad:'منتهي',left:'باقي {n} يوم',ago:'انتهى قبل {n} يوم',today:'ينتهي اليوم',addTitle:'إضافة منتج',editTitle:'تعديل منتج',scan:'امسح الكود',scanHint:'وجّه الكاميرا على الباركود أو مربع DataMatrix اللي على العلبة',camHint:'خلّ الكود داخل المربع الأخضر',camErr:'ما انفتحت الكاميرا. اسمح للتطبيق يستخدم الكاميرا، أو صوّر الكود بدالها.',usePhoto:'صوّر الكود بدال',code:'الكود',name:'اسم المنتج',cat:'التصنيف',qty:'الكمية',exp:'تاريخ الانتهاء',batch:'رقم التشغيلة',photo:'صورة المنتج',photoBtn:'صوّر المنتج',save:'احفظ',del:'احذف',cancel:'إلغاء',saved:'انحفظ المنتج',deleted:'انحذف المنتج',reading:'نقرأ الكود…',scanned:'انقرأ الكود وتعبّت البيانات',noScan:'ما انقرأ الكود. صوّره من قريب أو اكتبه يدوي.',need:'اكتب الاسم وتاريخ الانتهاء',pinTitle:'رمز القفل',pinHint:'الرمز التجريبي 1234',pinWrong:'الرمز غلط',evUnlock:'انفتح القفل من التطبيق',evLock:'انقفلت الثلاجة',evAuto:'انقفلت الثلاجة تلقائيًا',evTemp:'الحرارة طلعت عن النطاق: {t}°',alExp:'{name} منتهي الصلاحية',alSoon:'{name} ينتهي بعد {n} يوم',alToday:'{name} ينتهي اليوم',noAlerts:'ما فيه تنبيهات الحين',log:'سجل الثلاجة',noLog:'ما فيه شي للحين',lang:'اللغة',pin:'رمز القفل',newPin:'رمز جديد من 4 أرقام',change:'غيّر',pinSaved:'تغيّر الرمز',pinBad:'الرمز لازم 4 أرقام',tempRange:'نطاق الحرارة (°م)',min:'أدنى',max:'أعلى',remind:'نبّهني قبل الانتهاء بـ',days:'يوم',autolock:'القفل التلقائي بعد (ثانية)',users:'المستخدمين',sampleUsers:'الأسماء تجريبية للعرض.',admin:'مسؤول',member:'عضو',reset:'رجّع البيانات التجريبية',resetQ:'أكيد؟ بتنمسح تعديلاتك.',yes:'إيه',delQ:'تحذف هذا المنتج؟',sample:'المنتجات الموجودة تجريبية للعرض.',other:'EN',nameHint:'اكتب أول حروف الاسم، مثل بنادول',autoPhoto:'الصورة انضافت تلقائيًا من قائمة التطبيق. إذا علبتك شكلها غير، صوّرها بدالها.',mine:'من منتجاتك',credits:'مصادر صور الأدوية',online:'لقينا المنتج في الإنترنت وتعبّت بياناته'},
-en:{app:'Mini Pharmacy',home:'Home',stock:'Stock',add:'Add',alerts:'Alerts',prefs:'Settings',temp:'Fridge temperature',range:'Safe range {a} to {b}°C',locked:'Fridge is locked',unlocked:'Fridge is unlocked',unlock:'Unlock',lockNow:'Lock now',relock:'Relocks in {s}s',sim:'The fridge is simulated here. Readings become real once we connect the ESP32.',total:'Items',soonN:'Expiring',expN:'Expired',soon:'Expiring soon',allGood:'Everything is in date.',all:'All',med:'Medicines',skin:'Skincare',search:'Search by name or code',ok:'Good',warn:'Soon',bad:'Expired',left:'{n} days left',ago:'Expired {n} days ago',today:'Expires today',addTitle:'Add product',editTitle:'Edit product',scan:'Scan the code',scanHint:'Point the camera at the barcode or DataMatrix square on the box',camHint:'Keep the code inside the green square',camErr:"Couldn't open the camera. Allow camera access, or take a photo instead.",usePhoto:'Use a photo instead',code:'Code',name:'Product name',cat:'Category',qty:'Quantity',exp:'Expiry date',batch:'Batch number',photo:'Product photo',photoBtn:'Take photo',save:'Save',del:'Delete',cancel:'Cancel',saved:'Product saved',deleted:'Product deleted',reading:'Reading the code…',scanned:'Code read, details filled in',noScan:"Couldn't read the code. Try a closer photo or type it in.",need:'Add a name and expiry date',pinTitle:'Lock PIN',pinHint:'Sample PIN: 1234',pinWrong:'Wrong PIN',evUnlock:'Unlocked from the app',evLock:'Fridge locked',evAuto:'Fridge locked automatically',evTemp:'Temperature out of range: {t}°',alExp:'{name} has expired',alSoon:'{name} expires in {n} days',alToday:'{name} expires today',noAlerts:'No alerts right now',log:'Fridge log',noLog:'Nothing yet',lang:'Language',pin:'Lock PIN',newPin:'New 4-digit PIN',change:'Change',pinSaved:'PIN changed',pinBad:'PIN must be 4 digits',tempRange:'Temperature range (°C)',min:'Min',max:'Max',remind:'Remind me before expiry',days:'days',autolock:'Auto-lock after (seconds)',users:'Users',sampleUsers:'Sample names for the demo.',admin:'Admin',member:'Member',reset:'Restore sample data',resetQ:'Sure? Your changes will be cleared.',yes:'Yes',delQ:'Delete this product?',sample:'The products shown are samples.',other:'ع',nameHint:'Type the first letters, e.g. Panadol',autoPhoto:'Photo added automatically from the app list. If your box looks different, take a photo of it instead.',mine:'From your products',credits:'Medicine photo credits',online:'Found this product online and filled it in'}
+ar:{app:'الصيدلية الصغيرة',home:'الرئيسية',stock:'المخزون',add:'إضافة',alerts:'التنبيهات',prefs:'الإعدادات',temp:'حرارة الثلاجة',range:'النطاق المناسب {a} إلى {b}°م',locked:'الثلاجة مقفلة',unlocked:'الثلاجة مفتوحة',unlock:'افتح القفل',lockNow:'اقفل الحين',relock:'تنقفل تلقائيًا بعد {s} ثانية',sim:'الثلاجة هنا محاكاة، وأول ما نربط ESP32 تصير القراءات حقيقية.',total:'منتج',soonN:'قرّب ينتهي',expN:'منتهي',soon:'قرّب ينتهي',allGood:'كل المنتجات صلاحيتها سليمة.',all:'الكل',med:'أدوية',skin:'سكن كير',search:'ابحث بالاسم أو الكود',ok:'سليم',warn:'قرّب',bad:'منتهي',left:'باقي {n} يوم',ago:'انتهى قبل {n} يوم',today:'ينتهي اليوم',addTitle:'إضافة منتج',editTitle:'تعديل منتج',scan:'امسح الكود',scanHint:'وجّه الكاميرا على الباركود أو مربع DataMatrix اللي على العلبة',camHint:'خلّ الكود داخل المربع الأخضر',camErr:'ما انفتحت الكاميرا. اسمح للتطبيق يستخدم الكاميرا، أو صوّر الكود بدالها.',usePhoto:'صوّر الكود بدال',code:'الكود',name:'اسم المنتج',cat:'التصنيف',qty:'الكمية',exp:'تاريخ الانتهاء',batch:'رقم التشغيلة',photo:'صورة المنتج',photoBtn:'صوّر المنتج',save:'احفظ',del:'احذف',cancel:'إلغاء',saved:'انحفظ المنتج',deleted:'انحذف المنتج',reading:'نقرأ الكود…',scanned:'انقرأ الكود وتعبّت البيانات',noScan:'ما انقرأ الكود. صوّره من قريب أو اكتبه يدوي.',need:'اكتب الاسم وتاريخ الانتهاء',pinTitle:'رمز القفل',pinHint:'الرمز التجريبي 1234',pinWrong:'الرمز غلط',evUnlock:'انفتح القفل من التطبيق',evLock:'انقفلت الثلاجة',evAuto:'انقفلت الثلاجة تلقائيًا',evTemp:'الحرارة طلعت عن النطاق: {t}°',alExp:'{name} منتهي الصلاحية',alSoon:'{name} ينتهي بعد {n} يوم',alToday:'{name} ينتهي اليوم',noAlerts:'ما فيه تنبيهات الحين',log:'سجل الثلاجة',noLog:'ما فيه شي للحين',lang:'اللغة',pin:'رمز القفل',newPin:'رمز جديد من 4 أرقام',change:'غيّر',pinSaved:'تغيّر الرمز',pinBad:'الرمز لازم 4 أرقام',tempRange:'نطاق الحرارة (°م)',min:'أدنى',max:'أعلى',remind:'نبّهني قبل الانتهاء بـ',days:'يوم',autolock:'القفل التلقائي بعد (ثانية)',users:'المستخدمين',sampleUsers:'الأسماء تجريبية للعرض.',admin:'مسؤول',member:'عضو',reset:'رجّع البيانات التجريبية',resetQ:'أكيد؟ بتنمسح تعديلاتك.',yes:'إيه',delQ:'تحذف هذا المنتج؟',sample:'المنتجات الموجودة تجريبية للعرض.',other:'EN',nameHint:'اكتب أول حروف الاسم، مثل بنادول',autoPhoto:'الصورة انضافت تلقائيًا من قائمة التطبيق. اضغط عليها تشوفها كبيرة من قدّام ومن ورا. إذا علبتك شكلها غير، صوّرها بدالها.',mine:'من منتجاتك',front:'من قدّام',back:'من ورا',close:'سكّر',credits:'مصادر صور الأدوية',online:'لقينا المنتج في الإنترنت وتعبّت بياناته'},
+en:{app:'Mini Pharmacy',home:'Home',stock:'Stock',add:'Add',alerts:'Alerts',prefs:'Settings',temp:'Fridge temperature',range:'Safe range {a} to {b}°C',locked:'Fridge is locked',unlocked:'Fridge is unlocked',unlock:'Unlock',lockNow:'Lock now',relock:'Relocks in {s}s',sim:'The fridge is simulated here. Readings become real once we connect the ESP32.',total:'Items',soonN:'Expiring',expN:'Expired',soon:'Expiring soon',allGood:'Everything is in date.',all:'All',med:'Medicines',skin:'Skincare',search:'Search by name or code',ok:'Good',warn:'Soon',bad:'Expired',left:'{n} days left',ago:'Expired {n} days ago',today:'Expires today',addTitle:'Add product',editTitle:'Edit product',scan:'Scan the code',scanHint:'Point the camera at the barcode or DataMatrix square on the box',camHint:'Keep the code inside the green square',camErr:"Couldn't open the camera. Allow camera access, or take a photo instead.",usePhoto:'Use a photo instead',code:'Code',name:'Product name',cat:'Category',qty:'Quantity',exp:'Expiry date',batch:'Batch number',photo:'Product photo',photoBtn:'Take photo',save:'Save',del:'Delete',cancel:'Cancel',saved:'Product saved',deleted:'Product deleted',reading:'Reading the code…',scanned:'Code read, details filled in',noScan:"Couldn't read the code. Try a closer photo or type it in.",need:'Add a name and expiry date',pinTitle:'Lock PIN',pinHint:'Sample PIN: 1234',pinWrong:'Wrong PIN',evUnlock:'Unlocked from the app',evLock:'Fridge locked',evAuto:'Fridge locked automatically',evTemp:'Temperature out of range: {t}°',alExp:'{name} has expired',alSoon:'{name} expires in {n} days',alToday:'{name} expires today',noAlerts:'No alerts right now',log:'Fridge log',noLog:'Nothing yet',lang:'Language',pin:'Lock PIN',newPin:'New 4-digit PIN',change:'Change',pinSaved:'PIN changed',pinBad:'PIN must be 4 digits',tempRange:'Temperature range (°C)',min:'Min',max:'Max',remind:'Remind me before expiry',days:'days',autolock:'Auto-lock after (seconds)',users:'Users',sampleUsers:'Sample names for the demo.',admin:'Admin',member:'Member',reset:'Restore sample data',resetQ:'Sure? Your changes will be cleared.',yes:'Yes',delQ:'Delete this product?',sample:'The products shown are samples.',other:'ع',nameHint:'Type the first letters, e.g. Panadol',autoPhoto:'Photo added automatically from the app list. Tap it to see it large, front and back. If your box looks different, take a photo of it instead.',mine:'From your products',front:'Front',back:'Back',close:'Close',credits:'Medicine photo credits',online:'Found this product online and filled it in'}
 };
 const SAMPLE=()=>[
  {id:'s1',name:'Panadol 500mg',cat:'med',qty:2,exp:'2027-08-31',code:'06285074000123',batch:'PA2291',photo:''},
@@ -377,8 +393,16 @@ const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearT
 const ICON={lockC:'<svg viewBox="0 0 20 20"><path d="M6 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="9" width="14" height="10" rx="2" fill="currentColor"/></svg>',lockO:'<svg viewBox="0 0 20 20"><path d="M6 9V6a4 4 0 0 1 8 0" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="9" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
 
 /* ---------- rendering ---------- */
-const thumb=it=>`<div class="thumb ${it.cat}">${it.photo?`<img src="${esc(it.photo)}" alt="" loading="lazy">`:esc((it.name.trim()[0]||'?').toUpperCase())}</div>`;
-const itemHTML=it=>{const d=daysLeft(it.exp),st=status(d);return `<div class="item">${thumb(it)}<button type="button" class="info" data-edit="${it.id}"><b dir="auto">${esc(it.name)}</b><span class="meta"><span class="pill ${st}">${t(st)}</span><span>${fmtD(it.exp)}</span><span>${expTxt(d)}</span></span></button><div class="qty"><button type="button" data-q="-1" data-id="${it.id}" aria-label="-">−</button><span>${it.qty}</span><button type="button" data-q="1" data-id="${it.id}" aria-label="+">+</button></div></div>`};
+const thumb=it=>`<div class="thumb ${it.cat}${it.photo?' has':''}">${it.photo?`<img src="${esc(it.photo)}" alt="" loading="lazy">`:esc((it.name.trim()[0]||'?').toUpperCase())}</div>`;
+/* in the stock list the picture is a button: tap it to see the product large, front and back */
+const viewThumb=it=>it.photo?`<button type="button" class="thumb has ${it.cat}" data-view="${it.id}" aria-label="${esc(it.name)}"><img src="${esc(it.photo)}" alt="" loading="lazy"></button>`:thumb(it);
+function openView(name,p1,p2){
+  if(!p1)return;$('#viewt').textContent=name||'';
+  $('#views').innerHTML=[[p1,'front'],[p2,'back']].filter(x=>x[0]).map(([u,k])=>`<figure><img src="${esc(u)}" alt=""><figcaption>${t(k)}</figcaption></figure>`).join('');
+  $('#viewm').classList.add('on');
+}
+const closeView=()=>$('#viewm').classList.remove('on');
+const itemHTML=it=>{const d=daysLeft(it.exp),st=status(d);return `<div class="item">${viewThumb(it)}<button type="button" class="info" data-edit="${it.id}"><b dir="auto">${esc(it.name)}</b><span class="meta"><span class="pill ${st}">${t(st)}</span><span>${fmtD(it.exp)}</span><span>${expTxt(d)}</span></span></button><div class="qty"><button type="button" data-q="-1" data-id="${it.id}" aria-label="-">−</button><span>${it.qty}</span><button type="button" data-q="1" data-id="${it.id}" aria-label="+">+</button></div></div>`};
 const sorted=()=>[...S.items].sort((a,b)=>daysLeft(a.exp)-daysLeft(b.exp));
 function drawShelf(){
   const ys=[74,138,202];let x=26,row=0,out='';
@@ -559,14 +583,14 @@ $('#askyes').addEventListener('click',()=>{$('#askm').classList.remove('on');ask
 $('#askno').addEventListener('click',()=>$('#askm').classList.remove('on'));
 
 /* ---------- add / edit form ---------- */
-let editing=null,fcat='med',photo='',autoPhoto=false;
+let editing=null,fcat='med',photo='',photo2='',autoPhoto=false;
 const setFcat=c=>{fcat=c;$$('[data-fcat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fcat===c))};
-const showPhoto=()=>{const p=$('#f-prev');p.className='thumb '+fcat;p.innerHTML=photo?`<img src="${esc(photo)}" alt="">`:'';$('#f-pnote').hidden=!(photo&&autoPhoto)};
+const showPhoto=()=>{const p=$('#f-prev'),q=$('#f-prev2');p.className='thumb '+fcat+(photo?' has':'');p.innerHTML=photo?`<img src="${esc(photo)}" alt="">`:'';q.hidden=!(photo&&photo2);q.className='thumb has';q.innerHTML=photo2?`<img src="${esc(photo2)}" alt="">`:'';$('#f-pnote').hidden=!(photo&&autoPhoto)};
 function setFormTitle(){$('#addh').textContent=t(editing?'editTitle':'addTitle');$('#f-del').hidden=!editing;$('#f-cancel').hidden=!editing}
-function resetForm(){editing=null;photo='';autoPhoto=false;closeSug();['code','name','exp','batch'].forEach(k=>$('#f-'+k).value='');$('#f-qty').value=1;setFcat('med');showPhoto();setFormTitle()}
+function resetForm(){editing=null;photo='';photo2='';autoPhoto=false;closeSug();['code','name','exp','batch'].forEach(k=>$('#f-'+k).value='');$('#f-qty').value=1;setFcat('med');showPhoto();setFormTitle()}
 function openEdit(id){
   const it=S.items.find(x=>x.id===id);if(!it)return;
-  editing=id;photo=it.photo||'';autoPhoto=false;
+  editing=id;photo=it.photo||'';photo2=it.photo2||'';autoPhoto=false;
   $('#f-code').value=it.code||'';$('#f-name').value=it.name;$('#f-exp').value=it.exp;$('#f-batch').value=it.batch||'';$('#f-qty').value=it.qty;
   setFcat(it.cat);showPhoto();setFormTitle();go('add');
 }
@@ -586,7 +610,7 @@ function applyCode(raw){
   const g=gs1(raw);$('#f-code').value=g.code;if(g.exp)$('#f-exp').value=g.exp;if(g.batch)$('#f-batch').value=g.batch;
   if($('#f-name').value.trim())return;
   const k=S.items.find(x=>x.code&&x.code===g.code&&x.id!==editing)||S.lib.find(x=>x.code&&x.code===g.code);
-  if(k)return fillFrom({name:k.name,cat:k.cat,photo:k.photo});
+  if(k)return fillFrom({name:k.name,cat:k.cat,photo:k.photo,photo2:k.photo2});
   const c=CAT.find(x=>(x.gtin||[]).some(n=>sameCode(n,g.code)));
   if(c)return fillFrom(fromCat(c));
   lookupOnline(g.code);
@@ -597,12 +621,12 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u0
   .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/گ/g,'ك')
   .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^a-z0-9\u0600-\u06ff%+.]+/g,' ').trim();
 const sameCode=(a,b)=>String(a).replace(/^0+/,'')===String(b).replace(/^0+/,'');
-const fromCat=c=>({name:L()==='ar'?c.ar:c.en,cat:c.cat,photo:c.img,auto:true,sub:L()==='ar'?c.en:c.ar});
+const fromCat=c=>({name:L()==='ar'?c.ar:c.en,cat:c.cat,photo:c.img,photo2:c.img2||'',auto:true,sub:L()==='ar'?c.en:c.ar});
 function findSug(q){
   const n=norm(q);if(!n)return[];const words=n.split(' ');
   const hit=txt=>{const h=norm(txt);return words.every(w=>h.includes(w))?(h.startsWith(n)||h.split(' ').some(x=>x.startsWith(words[0]))?2:1):0};
   const out=[],seen=new Set();
-  S.lib.forEach(x=>{const sc=hit(x.name);if(sc){seen.add(norm(x.name));out.push({sc:sc+2,name:x.name,cat:x.cat,photo:x.photo,sub:t('mine')})}});
+  S.lib.forEach(x=>{const sc=hit(x.name);if(sc){seen.add(norm(x.name));out.push({sc:sc+2,name:x.name,cat:x.cat,photo:x.photo,photo2:x.photo2,sub:t('mine')})}});
   CAT.forEach(c=>{const sc=Math.max(hit(c.en),hit(c.ar),hit(c.kw)?1:0);const r=fromCat(c);if(sc&&!seen.has(norm(r.name)))out.push({sc,...r})});
   return out.sort((a,b)=>b.sc-a.sc).slice(0,8);
 }
@@ -615,7 +639,7 @@ function openSug(){
 }
 function fillFrom(x){
   $('#f-name').value=x.name;setFcat(x.cat);
-  if(x.photo&&(!photo||autoPhoto)){photo=x.photo;autoPhoto=!!x.auto}
+  if(x.photo&&(!photo||autoPhoto)){photo=x.photo;photo2=x.photo2||'';autoPhoto=!!x.auto}
   showPhoto();closeSug();
 }
 /* products the family added before: next time the name and their own photo fill in by themselves */
@@ -623,7 +647,7 @@ function remember(r){
   if(!r.name)return;const n=norm(r.name);
   let k=S.lib.find(x=>(r.code&&x.code===r.code)||norm(x.name)===n);
   if(!k){k={};S.lib.unshift(k)}
-  Object.assign(k,{name:r.name,cat:r.cat,code:r.code||k.code||'',photo:r.photo||k.photo||''});
+  Object.assign(k,{name:r.name,cat:r.cat,code:r.code||k.code||'',photo:r.photo||k.photo||'',photo2:r.photo2||k.photo2||''});
   S.lib=S.lib.slice(0,200);
 }
 /* unknown barcode: ask the free Open Beauty Facts / Open Food Facts databases (mostly skincare and supplements) */
@@ -670,7 +694,7 @@ $('#scanbtn').addEventListener('click',openScanner);
 $('#camclose').addEventListener('click',closeScanner);
 $('#scanf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;closeScanner();toast(t('reading'));const raw=await decode(f);if(!raw)return toast(t('noScan'));applyCode(raw);toast(t('scanned'))});
 $('#f-code').addEventListener('change',e=>{if(e.target.value.trim())applyCode(e.target.value.trim())});
-$('#f-photo').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{photo=(await toCanvas(f,320)).toDataURL('image/jpeg',.8);autoPhoto=false;showPhoto()}catch(err){}});
+$('#f-photo').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{photo=(await toCanvas(f,320)).toDataURL('image/jpeg',.8);photo2='';autoPhoto=false;showPhoto()}catch(err){}});
 $('#f-name').addEventListener('input',openSug);
 $('#f-name').addEventListener('focus',()=>{if($('#f-name').value.trim())openSug()});
 $('#f-name').addEventListener('keydown',e=>{if(e.key==='Escape')closeSug();else if(e.key==='ArrowDown'&&sugList.length){e.preventDefault();$('#sug button')?.focus()}});
@@ -681,12 +705,12 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.namebox'))clo
 /* typed the full name without tapping a suggestion: still add the picture */
 $('#f-name').addEventListener('change',()=>{if(photo&&!autoPhoto)return;const n=norm($('#f-name').value);if(!n)return;
   const m=S.lib.find(x=>norm(x.name)===n)||CAT.find(c=>norm(c.en)===n||norm(c.ar)===n);
-  if(m){const x=m.id?fromCat(m):m;if(x.photo){photo=x.photo;autoPhoto=!!x.auto;setFcat(x.cat);showPhoto()}}});
+  if(m){const x=m.id?fromCat(m):m;if(x.photo){photo=x.photo;photo2=x.photo2||'';autoPhoto=!!x.auto;setFcat(x.cat);showPhoto()}}});
 $('#f').addEventListener('submit',e=>{
   e.preventDefault();
   const name=$('#f-name').value.trim(),exp=$('#f-exp').value;
   if(!name||!exp)return toast(t('need'));
-  const rec={name,cat:fcat,qty:Math.max(0,parseInt($('#f-qty').value,10)||0),exp,code:$('#f-code').value.trim(),batch:$('#f-batch').value.trim(),photo};
+  const rec={name,cat:fcat,qty:Math.max(0,parseInt($('#f-qty').value,10)||0),exp,code:$('#f-code').value.trim(),batch:$('#f-batch').value.trim(),photo,photo2};
   if(editing)Object.assign(S.items.find(x=>x.id===editing),rec);else S.items.push({id:'i'+Date.now(),...rec});
   remember(rec);
   save();toast(t('saved'));resetForm();renderAll();go('stock');
@@ -714,6 +738,9 @@ document.addEventListener('click',e=>{
   if(d.go){if(d.go==='add')resetForm();go(d.go)}
   else if(d.q){const it=S.items.find(x=>x.id===d.id);if(it){it.qty=Math.max(0,it.qty+ +d.q);save();renderAll()}}
   else if(d.edit)openEdit(d.edit);
+  else if(d.view){const it=S.items.find(x=>x.id===d.view);if(it)openView(it.name,it.photo,it.photo2)}
+  else if(b.id==='f-prev'||b.id==='f-prev2')openView($('#f-name').value,photo,photo2);
+  else if(b.id==='viewclose')closeView();
   else if(d.cat){cat=d.cat;renderStock()}
   else if(d.fcat){setFcat(d.fcat);showPhoto()}
   else if(d.sug!==undefined){const x=sugList[+d.sug];if(x)fillFrom(x)}
@@ -724,6 +751,8 @@ document.addEventListener('click',e=>{
   else if(b.id==='lockbtn'){if(unlocked)setLock(false);else openPin()}
   else if(b.id==='langbtn'){S.prefs.lang=L()==='ar'?'en':'ar';save();applyLang()}
 });
+$('#viewm').addEventListener('click',e=>{if(e.target.id==='viewm')closeView()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeView()});
 document.addEventListener('keydown',e=>{if(!$('#pinm').classList.contains('on'))return;if(/^\d$/.test(e.key))padKey(e.key);else if(e.key==='Backspace')padKey('del');else if(e.key==='Escape')closePin()});
 
 applyLang();renderTemp();show();
