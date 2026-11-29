@@ -35,7 +35,7 @@
 أول مرة بس، لازم صاحب الريبو يفعّل GitHub Pages: تروح **Settings** ثم **Pages**، ومن خانة **Source** تختار **GitHub Actions**.
 
 بعدها التطبيق يكون على هالرابط:
-`https://lshakir0001-cell.github.io/m.Ph/`
+`https://m-ph-team.github.io/m.Ph/`
 
 ## تجربته على الكمبيوتر
 
