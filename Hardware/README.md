@@ -20,7 +20,7 @@
 1. **File > Preferences > Additional boards manager URLs** وحط: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
 2. **Tools > Board > Boards Manager** وابحث `esp32` وثبّت «esp32 by Espressif Systems».
 3. **Tools > Manage Libraries** وثبّت: `ArduinoJson` و `DHT sensor library` (Adafruit، ووافق على تثبيت اللي معها).
-4. انسخ `config.example.h` باسم `config.h` وعبّي اسم الواي فاي وكلمة السر (2.4GHz)، ورمز الثلاجة وكلمة سرها.
+4. انسخ `config.example.h` باسم `config.h` وعبّي اسم الواي فاي وكلمة السر (2.4GHz)، ورمز الثلاجة وكلمة سرها. واي فاي الجامعة اللي يطلب اسم مستخدم: اكتب اسم المستخدم في `WIFI_USER`، وللبيت خلها فاضية.
 5. **Tools > Board > ESP32 Dev Module** واختر المنفذ من **Tools > Port**، واضغط السهم (Upload). إذا وقف على `Connecting...` اضغط زر BOOT على اللوحة.
 6. افتح **Tools > Serial Monitor** على 115200، المفروض تطلع: `✓ Wi-Fi OK` ثم `✓ متصل بـ Firebase`.
 

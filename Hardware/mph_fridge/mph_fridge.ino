@@ -35,6 +35,9 @@
 #ifndef RFID_INSTALLED
 #define RFID_INSTALLED false
 #endif
+#ifndef WIFI_USER
+#define WIFI_USER ""
+#endif
 #ifndef SENSOR_TYPE
 #define SENSOR_TYPE 22
 #endif
@@ -87,6 +90,12 @@ String doneCmd;
 bool learning = false; unsigned long learnUntil = 0;
 unsigned long outSince = 0; bool outAlerted = false;
 String lastCard; unsigned long lastCardAt = 0, lastBadLog = 0;
+
+// Wi-Fi: normal (name + password) or university/company Wi-Fi that asks for a username (WPA2-Enterprise, PEAP)
+void wifiBegin() {
+  if (strlen(WIFI_USER) > 0) WiFi.begin(WIFI_NAME, WPA2_AUTH_PEAP, WIFI_USER, WIFI_USER, WIFI_PASS);
+  else WiFi.begin(WIFI_NAME, WIFI_PASS);
+}
 
 // ---------- small helpers ----------
 long long nowMs() {
@@ -361,7 +370,7 @@ void setup() {
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_NAME, WIFI_PASS);
+  wifiBegin();
   Serial.printf("… Connecting to Wi-Fi \"%s\"\n", WIFI_NAME);
   configTime(0, 0, "pool.ntp.org", "time.google.com");
 }
@@ -377,7 +386,7 @@ void loop() {
   bool online = WiFi.status() == WL_CONNECTED;
   if (!online) {
     led(false);
-    if (ms - lastWifiTry > 15000) { lastWifiTry = ms; WiFi.disconnect(); WiFi.begin(WIFI_NAME, WIFI_PASS); }
+    if (ms - lastWifiTry > 15000) { lastWifiTry = ms; WiFi.disconnect(); wifiBegin(); }
     return;
   }
   static bool said = false;
