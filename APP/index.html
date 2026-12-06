@@ -147,6 +147,15 @@ nav button[aria-current=page] svg{color:var(--emd)}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .card{border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 .card>b{display:block;margin-bottom:8px}
+.accf{display:grid;gap:8px;margin-top:10px}
+.accf input[type=email]{width:100%;min-height:46px;font-size:16px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+.acclinks{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.link{background:none;border:0;padding:6px 0;color:var(--ink);text-decoration:underline;font-size:14px}
+.famcode{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:12px;border:1.5px dashed var(--line);border-radius:10px}
+.famcode b{font-size:24px;letter-spacing:4px;margin:0}
+.mems{margin:6px 0 0;padding-inline-start:20px;font-size:14px}
+.joinbox{margin-top:12px}.joinbox summary{cursor:pointer;font-weight:700;padding:6px 0}
+#acct .btn.wide{margin-top:8px}
 .inl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .users div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .users div:last-child{border:0}
@@ -471,7 +480,10 @@ if(!Array.isArray(S.hist))S.hist=[];
 if(!Array.isArray(S.rems))S.rems=[];
 if(!S.ntfd||typeof S.ntfd!=='object')S.ntfd={};
 S.prefs={...DEF,...S.prefs};
-const save=()=>{try{localStorage.setItem('mph-v1',JSON.stringify(S))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem('mph-v1',JSON.stringify(S))}catch(e){}};
+/* sync.js (accounts) hooks in here: every save also goes up to the family's cloud copy */
+const MPH=window.MPH={get S(){return S},saveLocal,lang:()=>S.prefs.lang,onSave:null,onLang:null};
+const save=()=>{saveLocal();if(MPH.onSave)try{MPH.onSave()}catch(e){console.warn(e)}};
 const L=()=>S.prefs.lang;
 const t=(k,v={})=>(T[L()][k]??k).replace(/\{(\w+)\}/g,(m,x)=>v[x]??'');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -532,6 +544,7 @@ function renderAlerts(){
 function renderPrefs(){
   $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===L()));
   $('#p-min').value=S.prefs.min;$('#p-max').value=S.prefs.max;$('#p-auto').value=S.prefs.auto;
+  if(MPH.onLang)MPH.onLang();
   $('#days').innerHTML=[60,30,14,7,3,1].map(d=>`<button type="button" data-day="${d}" aria-pressed="${S.prefs.days.includes(d)}">${d} ${t('days')}</button>`).join('');
 }
 function renderAll(){renderHome();renderStock();renderAlerts();renderPrefs();renderMeds();setFormTitle()}
@@ -1074,6 +1087,7 @@ $('#viewm').addEventListener('click',e=>{if(e.target.id==='viewm')closeView()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeView()});
 document.addEventListener('keydown',e=>{if(!$('#pinm').classList.contains('on'))return;if(/^\d$/.test(e.key))padKey(e.key);else if(e.key==='Backspace')padKey('del');else if(e.key==='Escape')closePin()});
 
+Object.assign(MPH,{renderAll,toast,ask});
 applyLang();renderTemp();show();checkDue();
 // Physical F3BC lock integration status
 const lockButton = document.getElementById("lockbtn");
@@ -1084,5 +1098,6 @@ lockButton.textContent = "F3BC — Setup required";
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>
