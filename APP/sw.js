@@ -1,6 +1,6 @@
 // Mini Pharmacy service worker: network first so the team's updates show up at once,
 // with a cached copy so the app still opens without internet.
-const CACHE = 'mph-v7';
+const CACHE = 'mph-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './catalog/catalog.js'];
 
 self.addEventListener('install', (e) => {
@@ -28,6 +28,10 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   // only cache normal web requests (skip browser-extension and other schemes)
   if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) return;
+  // medicine-name lookups on other sites go straight to the internet (never answer them with the app page)
+  const url = new URL(e.request.url);
+  const keep = url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(url.host);
+  if (!keep) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
@@ -35,6 +39,18 @@ self.addEventListener('fetch', (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html')))
+      .catch(() => caches.match(e.request).then((r) => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
+  );
+});
+
+// tapping a medicine-time alert opens the app on the schedule page
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = new URL((e.notification.data && e.notification.data.url) || './#meds', self.registration.scope).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ('focus' in c) { c.navigate ? c.navigate(target) : null; return c.focus(); }
+      return self.clients.openWindow(target);
+    })
   );
 });
