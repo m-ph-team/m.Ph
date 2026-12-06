@@ -1,7 +1,7 @@
 // Mini Pharmacy service worker: network first so the team's updates show up at once,
 // with a cached copy so the app still opens without internet.
-const CACHE = 'mph-v9';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './catalog/catalog.js'];
+const CACHE = 'mph-v10';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './catalog/catalog.js', './vendor/zxing-reader.js', './vendor/zxing_reader.wasm'];
 
 self.addEventListener('install', (e) => {
   // also keep the medicine pictures listed in catalog.js, so they show without internet
