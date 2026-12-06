@@ -58,7 +58,7 @@ service cloud.firestore {
     // The ESP32 makes its own document; a family links it by scanning the sticker.
     match /fridges/{f} {
       allow get: if isFridge(f)
-        || (signedIn() && resource.data.home == null)
+        || (signedIn() && (resource == null || resource.data.home == null))
         || (signedIn() && resource.data.home != null && isMember(resource.data.home));
       allow create: if isFridge(f) && request.resource.data.home == null;
       allow update: if
