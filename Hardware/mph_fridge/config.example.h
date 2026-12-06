@@ -1,0 +1,27 @@
+// ===== إعدادات الثلاجة | Fridge settings =====
+// انسخ هذا الملف باسم config.h وعبّي القيم. config.h ما ينرفع على GitHub.
+// Copy this file to config.h and fill it in. config.h is never uploaded to GitHub.
+
+// 1) الواي فاي (لازم 2.4GHz، الـ ESP32 ما يشوف شبكات 5GHz)
+#define WIFI_NAME "اسم-الواي-فاي"
+#define WIFI_PASS "كلمة-سر-الواي-فاي"
+
+// 2) رمز الثلاجة: نفس الرمز المكتوب على ملصق QR
+#define FRIDGE_ID "XXXXXXXX"
+
+// 3) كلمة سر الثلاجة (سرية، لا تنشرها). أي حروف وأرقام، 16 حرف أو أكثر.
+#define FRIDGE_KEY "change-me-to-a-long-random-secret"
+
+// 4) حساس الحرارة: 22 = DHT22 (علبة بيضا)، 11 = DHT11 (علبة زرقا)، 18 = DS18B20 (أسود بثلاث رجول، بدون رطوبة)
+#define SENSOR_TYPE 22
+
+// 5) القفل وقارئ البطاقات
+//    true  = فيه قفل على ريليه (ينفتح من التطبيق ومن البطاقة)
+//    false = ما فيه قفل يتحكم فيه الـ ESP32 (مثل قفل F3BC): الحرارة والرطوبة بس
+#define LOCK_INSTALLED false
+//    true = فيه قارئ بطاقات RC522 موصول بالـ ESP32
+#define RFID_INSTALLED false
+//    أغلب الريليهات الزرقاء تشتغل بـ LOW. إذا القفل مفتوح وهو المفروض مقفل، غيّرها لـ false
+#define RELAY_ACTIVE_LOW true
+//    السولينويد ينفتح لما توصله الكهرباء (true). القفل المغناطيسي العكس (false)
+#define POWER_OPENS_LOCK true

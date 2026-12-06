@@ -7,6 +7,15 @@ service cloud.firestore {
     function isMember(h) {
       return signedIn() && request.auth.uid in get(/databases/$(db)/documents/homes/$(h)).data.members;
     }
+    // each fridge (ESP32) signs in with its own account: <fridge id>@fridge.m-ph-79978.firebaseapp.com
+    function isFridge(f) {
+      return signedIn() && request.auth.token.email == f.lower() + '@fridge.m-ph-79978.firebaseapp.com';
+    }
+    function fridgeOf(h) {
+      return signedIn()
+        && request.auth.token.email.matches('[a-z0-9]+@fridge[.]m-ph-79978[.]firebaseapp[.]com')
+        && get(/databases/$(db)/documents/fridges/$(request.auth.token.email.split('@')[0].upper())).data.home == h;
+    }
 
     // each person's own profile: which family they are in
     match /users/{uid} {
@@ -39,6 +48,28 @@ service cloud.firestore {
       match /{list}/{id} {
         allow read, write: if list in ['items', 'hist', 'rems', 'lib', 'log'] && isMember(h);
       }
+      // the family's fridge can add lines to its log (card used, temperature alert)
+      match /log/{id} {
+        allow create: if fridgeOf(h);
+      }
+    }
+
+    // smart fridges. The ID is printed on the QR sticker.
+    // The ESP32 makes its own document; a family links it by scanning the sticker.
+    match /fridges/{f} {
+      allow get: if isFridge(f)
+        || (signedIn() && (resource == null || resource.data.home == null))
+        || (signedIn() && resource.data.home != null && isMember(resource.data.home));
+      allow create: if isFridge(f) && request.resource.data.home == null;
+      allow update: if
+        // the fridge itself: readings, lock state, cards, never which family it belongs to or the commands
+        (isFridge(f) && request.resource.data.home == resource.data.home
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cmd', 'cfg', 'names']))
+        // first link: anyone holding the sticker links it to their own family
+        || (signedIn() && resource.data.home == null && request.resource.data.home is string
+          && isMember(request.resource.data.home))
+        // the family: open/lock, add/remove cards, settings, unlink
+        || (signedIn() && resource.data.home != null && isMember(resource.data.home));
     }
   }
 }
