@@ -33,6 +33,5 @@ jobs:
         working-directory: tools/alerts
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
