@@ -1,0 +1,12 @@
+{
+  "name": "mph-alerts",
+  "private": true,
+  "type": "module",
+  "description": "Sends m.Ph alerts (phone notifications + email). Run by .github/workflows/alerts.yml",
+  "scripts": { "start": "node send.mjs" },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "nodemailer": "^10.6.4",
+    "web-push": "^4.0.0"
+  }
+}

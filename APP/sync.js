@@ -30,6 +30,14 @@ const W = {
     resetSent: 'أرسلنا لك رابط على إيميلك', outQ: 'تسجّل خروج؟ بياناتك بتبقى محفوظة في حسابك.',
     shareMsg: 'انضم لثلاجة العائلة في تطبيق الصيدلية الصغيرة. الرمز: {c}', copied: 'انسخ الرمز',
     you: '(أنت)', owner: 'صاحب الحساب', wait: 'لحظة…', leave: 'اطلع من العائلة',
+    al: 'التنبيهات على الجوال والإيميل',
+    alWhy: 'توصلك تنبيهات لما دواء يقرّب ينتهي، أو حرارة الثلاجة تطلع عن النطاق، أو يجي وقت الدواء. حتى والتطبيق مسكّر.',
+    alPushOn: 'شغّل الإشعارات على هذا الجوال', alPushOff: 'وقّف الإشعارات على هذا الجوال', alPushIs: '✓ الإشعارات شغالة على هذا الجوال',
+    alMail: 'التنبيهات على الإيميل', alMailOn: 'شغّل', alMailOff: 'وقّف', alMailIs: '✓ التنبيهات توصل على {m}',
+    alTest: 'أرسل لي تنبيه تجربة', alTestSent: 'بيوصلك تنبيه تجربة خلال دقايق ✓', alDone: 'تم ✓',
+    alBlocked: 'الإشعارات مقفلة لهذا التطبيق. فعّلها من إعدادات الجوال أو المتصفح.',
+    alIos: 'على الآيفون: أضف التطبيق للشاشة الرئيسية أول (زر المشاركة ← «إضافة إلى الشاشة الرئيسية»)، وافتحه من هناك، وبعدها شغّل الإشعارات.',
+    alNoSupport: 'هذا المتصفح ما يدعم الإشعارات. جرّب كروم أو سفاري.', needMail: 'اكتب الإيميل',
     fr: 'الثلاجة الذكية', frSignIn: 'سجّل دخول أول، وبعدين نربط الثلاجة بعائلتك.',
     frHow: 'امسح الملصق المربع اللي على الثلاجة بكاميرا الجوال، أو اكتب الرمز المكتوب تحته.',
     frScan: 'امسح ملصق الثلاجة', frLink: 'اربط', frCode: 'رمز الثلاجة',
@@ -64,6 +72,14 @@ const W = {
     resetSent: 'We emailed you a reset link', outQ: 'Sign out? Your data stays saved in your account.',
     shareMsg: 'Join our family fridge in the Mini Pharmacy app. Code: {c}', copied: 'Copy the code',
     you: '(you)', owner: 'Owner', wait: 'One moment…', leave: 'Leave this family',
+    al: 'Alerts on phone and email',
+    alWhy: 'Get alerts when a medicine is about to expire, the fridge temperature goes out of range, or it is medicine time. Even when the app is closed.',
+    alPushOn: 'Turn on notifications on this phone', alPushOff: 'Turn off notifications on this phone', alPushIs: '✓ Notifications are on for this phone',
+    alMail: 'Email alerts', alMailOn: 'Turn on', alMailOff: 'Turn off', alMailIs: '✓ Alerts go to {m}',
+    alTest: 'Send me a test alert', alTestSent: 'A test alert will arrive within a few minutes ✓', alDone: 'Done ✓',
+    alBlocked: 'Notifications are blocked for this app. Turn them on in the phone or browser settings.',
+    alIos: 'On iPhone: first add the app to your Home Screen (Share button → “Add to Home Screen”), open it from there, then turn on notifications.',
+    alNoSupport: "This browser doesn't support notifications. Try Chrome or Safari.", needMail: 'Enter the email',
     fr: 'Smart fridge', frSignIn: 'Sign in first, then link the fridge to your family.',
     frHow: 'Scan the QR sticker on the fridge with your phone camera, or type the code printed under it.',
     frScan: 'Scan the fridge sticker', frLink: 'Link', frCode: 'Fridge code',
@@ -106,6 +122,7 @@ function card() {
 }
 function render() {
   renderFridge();
+  renderAlerts();
   const c = card();
   if (!CONFIG) { c.innerHTML = `<b>${w('acc')}</b><p class="note">${w('accSoon')}</p>`; return; }
   if (busy) { c.innerHTML = `<b>${w('acc')}</b><p class="note">${w('wait')}</p>`; return; }
@@ -237,6 +254,7 @@ async function makeHome() {
 async function start(u) {
   user = u;
   if (!u) {
+    if (meUnsub) { meUnsub(); meUnsub = null; } meDoc = null;
     stop(); home = null; homeDoc = null;
     if (M.S.cloud) { // signed out: this phone no longer shows the family's data
       COLLS.forEach((c) => (M.S[c] = []));
@@ -260,6 +278,10 @@ async function start(u) {
     // the first time this phone signs in, its products go up to the account
     if (M.S.cloud !== home) { if (!M.S.cloud) M.S.mergeTo = home; else { COLLS.forEach((c) => (M.S[c] = [])); } M.S.cloud = home; M.saveLocal(); }
     listen();
+    watchMe();
+    setDoc(doc(db, 'users', u.uid), { lang: M.lang() }, { merge: true }).catch(() => {});
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz) updateDoc(doc(db, 'homes', home), { tz }).catch(() => {});
   } catch (e) { console.warn('start', e); M.toast(errMsg(e)); }
   busy = false; render();
 }
@@ -431,6 +453,7 @@ document.addEventListener('click', async (e) => {
   const em = $('#a-email')?.value.trim(), pw = $('#a-pass')?.value;
   try {
     if (a.startsWith('fr')) return await fridgeAction(a, b);
+    if (a.startsWith('al-')) return await alertAction(a);
     if (a === 'mode') { mode = mode === 'up' ? 'in' : 'up'; render(); }
     else if (a === 'login') {
       if (!em || !pw) return M.toast(w('needEP'));
@@ -460,6 +483,73 @@ document.addEventListener('click', async (e) => {
 });
 
 M.onSave = push;
+/* ---------- alerts: phone notifications (Web Push) + email, sent by tools/alerts/send.mjs ---------- */
+const VAPID_PUBLIC = 'BDjsdUTuviDPXpa8LXeZTiIglkHb8S1CvNpcmIBRplDY0AvwVzQNQd4w0-KDAkrywllMjgLZxV7uWSpqbVnG_9w';
+let meDoc = null, meUnsub = null, myEndpoint = null;
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('no service worker')), 8000))]);
+if (pushSupported) swReady().then((r) => r.pushManager.getSubscription()).then((s) => { myEndpoint = s ? s.endpoint : null; renderAlerts(); }).catch(() => {});
+
+function watchMe() {
+  if (meUnsub) meUnsub();
+  meUnsub = onSnapshot(doc(db, 'users', user.uid), (s) => { meDoc = s.data() || {}; renderAlerts(); }, (e) => console.warn('me', e));
+}
+function alertCard() {
+  let c = $('#alcard');
+  if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'alcard'; card().after(c); }
+  return c;
+}
+function renderAlerts() {
+  if (!CONFIG) return;
+  const c = alertCard();
+  if (!user || busy) { c.hidden = true; return; }
+  c.hidden = false;
+  const me = meDoc || {};
+  const pushOn = !!myEndpoint && Array.isArray(me.push) && me.push.some((x) => x.endpoint === myEndpoint);
+  const typed = c.querySelector('#a-mail')?.value;
+  const mail = me.mail || '';
+  let pushPart;
+  if (!pushSupported) pushPart = `<p class="note">${isIos && !standalone ? w('alIos') : w('alNoSupport')}</p>`;
+  else if (pushOn) pushPart = `<p class="note"><b>${w('alPushIs')}</b></p><button class="btn alt wide" type="button" data-acc="al-push-off">${w('alPushOff')}</button>`;
+  else pushPart = `${isIos && !standalone ? `<p class="note">${w('alIos')}</p>` : ''}<button class="btn wide" type="button" data-acc="al-push-on">${w('alPushOn')}</button>`;
+  c.innerHTML = `<b>${w('al')}</b><p class="note">${w('alWhy')}</p>
+    <div class="accf">${pushPart}</div>
+    <p class="note" style="margin-top:14px"><b>${w('alMail')}</b></p>
+    ${mail ? `<p class="note">${w('alMailIs', { m: `<span dir="ltr">${esc(mail)}</span>` })}</p><button class="btn alt wide" type="button" data-acc="al-mail-off">${w('alMailOff')}</button>`
+      : `<div class="inl" style="margin-top:6px"><input type="email" id="a-mail" dir="ltr" inputmode="email" placeholder="${w('email')}"><button class="btn" type="button" data-acc="al-mail-on">${w('alMailOn')}</button></div>`}
+    ${pushOn || mail ? `<button class="btn alt wide" type="button" data-acc="al-test" style="margin-top:10px">${w('alTest')}</button>` : ''}`;
+  const inp = c.querySelector('#a-mail');
+  if (inp) inp.value = typed ?? (user.email || '');
+}
+async function alertAction(a) {
+  const ref = doc(db, 'users', user.uid);
+  if (a === 'al-push-on') {
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') return M.toast(w('alBlocked'));
+    const reg = await swReady();
+    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) }));
+    myEndpoint = sub.endpoint;
+    const j = JSON.parse(JSON.stringify(sub));
+    await setDoc(ref, { push: arrayUnion({ endpoint: j.endpoint, keys: j.keys }), lang: M.lang() }, { merge: true });
+    M.toast(w('alDone'));
+  } else if (a === 'al-push-off') {
+    const reg = await swReady();
+    const sub = await reg.pushManager.getSubscription();
+    const mine = (meDoc?.push || []).filter((x) => x.endpoint === myEndpoint);
+    if (mine.length) await updateDoc(ref, { push: arrayRemove(...mine) });
+    if (sub) await sub.unsubscribe().catch(() => {});
+    myEndpoint = null; renderAlerts();
+  } else if (a === 'al-mail-on') {
+    const m = $('#a-mail')?.value.trim();
+    if (!m || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return M.toast(w('needMail'));
+    await setDoc(ref, { mail: m, lang: M.lang() }, { merge: true }); M.toast(w('alDone'));
+  } else if (a === 'al-mail-off') await setDoc(ref, { mail: '' }, { merge: true });
+  else if (a === 'al-test') { await setDoc(ref, { test: Date.now(), lang: M.lang() }, { merge: true }); M.toast(w('alTestSent')); }
+}
+
 M.onLang = render;
 M.fridgeCmd = fridgeCmd;
 M.fridgeLink = linkFridge;

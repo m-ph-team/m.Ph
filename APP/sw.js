@@ -1,6 +1,6 @@
 // Mini Pharmacy service worker: network first so the team's updates show up at once,
 // with a cached copy so the app still opens without internet.
-const CACHE = 'mph-v12';
+const CACHE = 'mph-v13';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './catalog/catalog.js', './vendor/zxing-reader.js', './vendor/zxing_reader.wasm', './sync.js', './firebase-config.js', './vendor/firebase.js'];
 
 self.addEventListener('install', (e) => {
@@ -41,6 +41,16 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request).then((r) => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
+});
+
+// alerts sent by the server (tools/alerts/send.mjs): show them even when the app is closed
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'الصيدلية الصغيرة', {
+    body: d.body || '', icon: './icons/icon-192.png', badge: './icons/icon-192.png',
+    tag: d.tag || 'mph-alert', renotify: true, data: { url: d.url || './' },
+  }));
 });
 
 // tapping a medicine-time alert opens the app on the schedule page
