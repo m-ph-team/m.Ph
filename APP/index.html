@@ -51,6 +51,9 @@ h2{font-size:18px;margin:24px 0 6px}
 .big{font:800 clamp(52px,16vw,68px)/1 "Schibsted Grotesk",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;direction:ltr;text-align:start;margin:4px 0 2px}
 :dir(rtl) .big{text-align:right}
 .rng{font-size:14px}
+.frst{font-size:13px;margin-top:6px;opacity:.85}
+.frdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5383b;vertical-align:middle}.frdot.on{background:#00a86b}
+.frcards li{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lock{display:flex;align-items:center;gap:8px;font-weight:700;margin:14px 0 2px}
 .lock svg{width:20px;height:20px;flex:none}
 .cd{font-size:14px;min-height:22px;margin-bottom:8px}
@@ -247,21 +250,9 @@ input[type=time]{min-height:46px;font-size:16px;padding:0 10px;border:1.5px soli
 
 <div class="rng" id="trng"></div>
 
-<!-- Real humidity from DHT22 -->
-<div style="margin-top:12px">
-  <div class="lbl" id="humidity-label">
-    الرطوبة داخل الثلاجة
-  </div>
-
-  <div class="big" style="font-size:36px">
-    <span id="hv">--</span>%
-  </div>
-</div>
-
-<!-- ESP32 connection status -->
-<div id="esp-status" style="font-size:13px;margin-top:8px">
-  ESP32: Connecting...
-</div>
+<div id="humbox"><div class="lbl" data-t="hum" style="margin-top:10px"></div>
+        <div class="big" style="font-size:30px"><span id="hv">--</span>%</div></div>
+        <div class="frst" id="esp-status"></div>
         <div class="lock" id="lockst"></div>
         <div class="cd" id="cd"></div>
         <button class="btn" id="lockbtn" type="button"></button>
@@ -461,8 +452,8 @@ input[type=time]{min-height:46px;font-size:16px;padding:0 10px;border:1.5px soli
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const T={
-ar:{hist:'السجل',histNote:'هنا المنتجات اللي شلتها: انتهى المنتج أو انتهت الصلاحية. ما تطلع في القائمة الرئيسية.',serial:'الرقم التسلسلي',medsTitle:'مواعيد الأدوية',meds:'المواعيد',ntfOn:'شغّل التنبيهات',todayH:'اليوم',myMeds:'أدويتي الدورية',remAdd:'أضف موعد دواء',ntfNote:'التنبيه يوصلك والتطبيق مفتوح أو شغّال بالخلفية. عشان يرن حتى والجوال مقفل، اضغط على الموعد ثم «أضفه للتقويم».',rmHint:'وين راح المنتج؟ بينتقل للسجل وما يطلع في القائمة.',rmUsed:'انتهى المنتج',rmExp:'انتهت الصلاحية',remName:'اسم الدواء',remDose:'الجرعة',remDoseHint:'مثل: حبة وحدة',remFreq:'كم مرة؟',fDaily:'يومي',fWeekly:'أسبوعي',fMonthly:'شهري',fEvery:'كل كم يوم',remDays:'أي أيام؟',remDom:'أي يوم في الشهر؟',remEveryN:'كل كم يوم؟',remTimes:'الأوقات',addTime:'أضف الوقت',remStart:'يبدأ من',toCal:'أضفه للتقويم (منبّه بالجوال)',clearExp:'انقل المنتهية للسجل ({n})',moved:'انتقل للسجل',restored:'رجع للمخزون',restore:'رجّعه',delForever:'احذفه نهائيًا',delForeverQ:'تحذفه نهائيًا من السجل؟',usedOn:'انتهى المنتج {d}',expOn:'انتهت الصلاحية {d}',scanGot:'هذا اللي قريناه من الكود:',scanName:'الاسم',scanExp:'الانتهاء',scanBatch:'التشغيلة',scanSerial:'التسلسلي',scanGtin:'رقم المنتج',notFound:'ما لقيناه',noNameYet:'اسم الدواء ما هو مسجّل عندنا. اكتبه مرة وحدة، والمرة الجاية يتعبّى لحاله.',only1d:'هذا الباركود العادي (الخطوط) فيه رقم المنتج بس. امسح المربع الصغير (DataMatrix) عشان يطلع تاريخ الانتهاء والتشغيلة.',take:'أخذته',taken:'✓ أخذته',late:'فات وقته',noRem:'ما أضفت مواعيد للحين.',noDose:'ما عندك جرعات اليوم.',remSaved:'انحفظ الموعد',remDeleted:'انحذف الموعد',remDelQ:'تحذف هذا الموعد؟',remNeed:'اكتب اسم الدواء وأضف وقت واحد على الأقل',ntfAsk:'تبي التطبيق ينبهك وقت الدواء؟',ntfBlocked:'التنبيهات مقفلة من إعدادات المتصفح. فعّلها من الإعدادات.',ntfDone:'التنبيهات شغالة',ntfTitle:'وقت الدواء 💊',ntfBody:'{name} {dose} الساعة {time}',dueNow:'وقت {name} الحين',sumDaily:'كل يوم',sumWeekly:'كل أسبوع: {d}',sumMonthly:'كل شهر يوم {n}',sumEvery:'كل {n} أيام',wd:'أحد,اثنين,ثلاثاء,أربعاء,خميس,جمعة,سبت',qty0Q:'انتهى {name}؟ ننقله للسجل؟',calDone:'افتح الملف وأضفه للتقويم',newRem:'موعد جديد',editRem:'تعديل الموعد',next:'الجاي: {d}',app:'الصيدلية الصغيرة',home:'الرئيسية',stock:'المخزون',add:'إضافة',alerts:'التنبيهات',prefs:'الإعدادات',temp:'حرارة الثلاجة',range:'النطاق المناسب {a} إلى {b}°م',locked:'الثلاجة مقفلة',unlocked:'الثلاجة مفتوحة',unlock:'افتح القفل',lockNow:'اقفل الحين',relock:'تنقفل تلقائيًا بعد {s} ثانية',sim:'الثلاجة هنا محاكاة، وأول ما نربط ESP32 تصير القراءات حقيقية.',total:'منتج',soonN:'قرّب ينتهي',expN:'منتهي',soon:'قرّب ينتهي',allGood:'كل المنتجات صلاحيتها سليمة.',all:'الكل',med:'أدوية',skin:'سكن كير',search:'ابحث بالاسم أو الكود',ok:'سليم',warn:'قرّب',bad:'منتهي',left:'باقي {n} يوم',ago:'انتهى قبل {n} يوم',today:'ينتهي اليوم',addTitle:'إضافة منتج',editTitle:'تعديل منتج',scan:'امسح الكود',scanHint:'وجّه الكاميرا على الباركود أو مربع DataMatrix اللي على العلبة',camHint:'خلّ المربع الصغير اللي على العلبة داخل الإطار الأخضر، وقرّب لين يصير واضح',camTip:'لقينا الباركود العادي. وجّه على المربع الصغير عشان نقرأ الانتهاء والتشغيلة…',torch:'الفلاش',camErr:'ما انفتحت الكاميرا. اسمح للتطبيق يستخدم الكاميرا، أو صوّر الكود بدالها.',usePhoto:'صوّر الكود بدال',code:'الكود',name:'اسم المنتج',cat:'التصنيف',qty:'الكمية',exp:'تاريخ الانتهاء',batch:'رقم التشغيلة',photo:'صورة المنتج',photoBtn:'صوّر المنتج',save:'احفظ',del:'احذف',cancel:'إلغاء',saved:'انحفظ المنتج',deleted:'انحذف المنتج',reading:'نقرأ الكود…',scanned:'انقرأ الكود وتعبّت البيانات',noScan:'ما انقرأ الكود. صوّره من قريب أو اكتبه يدوي.',need:'اكتب الاسم وتاريخ الانتهاء',pinTitle:'رمز القفل',pinHint:'الرمز التجريبي 1234',pinWrong:'الرمز غلط',evUnlock:'انفتح القفل من التطبيق',evLock:'انقفلت الثلاجة',evAuto:'انقفلت الثلاجة تلقائيًا',evTemp:'الحرارة طلعت عن النطاق: {t}°',alExp:'{name} منتهي الصلاحية',alSoon:'{name} ينتهي بعد {n} يوم',alToday:'{name} ينتهي اليوم',noAlerts:'ما فيه تنبيهات الحين',log:'سجل الثلاجة',noLog:'ما فيه شي للحين',lang:'اللغة',pin:'رمز القفل',newPin:'رمز جديد من 4 أرقام',change:'غيّر',pinSaved:'تغيّر الرمز',pinBad:'الرمز لازم 4 أرقام',tempRange:'نطاق الحرارة (°م)',min:'أدنى',max:'أعلى',remind:'نبّهني قبل الانتهاء بـ',days:'يوم',autolock:'القفل التلقائي بعد (ثانية)',users:'المستخدمين',sampleUsers:'الأسماء تجريبية للعرض.',admin:'مسؤول',member:'عضو',reset:'رجّع البيانات التجريبية',resetQ:'أكيد؟ بتنمسح تعديلاتك.',yes:'إيه',delQ:'تحذف هذا المنتج؟',sample:'المنتجات الموجودة تجريبية للعرض.',other:'EN',nameHint:'اكتب أول حروف الاسم، مثل بنادول',autoPhoto:'الصورة انضافت تلقائيًا من قائمة التطبيق. اضغط عليها تشوفها كبيرة. إذا علبتك شكلها غير، صوّرها بدالها.',mine:'من منتجاتك',front:'من قدّام',back:'من ورا',close:'إغلاق',credits:'مصادر صور الأدوية',online:'لقينا المنتج في الإنترنت وتعبّت بياناته'},
-en:{hist:'History',histNote:'Products you removed: finished or expired. They are not shown in the main list.',serial:'Serial number',medsTitle:'Medicine schedule',meds:'Schedule',ntfOn:'Turn on alerts',todayH:'Today',myMeds:'My regular medicines',remAdd:'Add a medicine time',ntfNote:'Alerts reach you while the app is open or in the background. To get an alarm even with the phone locked, open a reminder and tap “Add to calendar”.',rmHint:'What happened to it? It moves to History and leaves the list.',rmUsed:'Product finished',rmExp:'Expired',remName:'Medicine name',remDose:'Dose',remDoseHint:'e.g. one tablet',remFreq:'How often?',fDaily:'Daily',fWeekly:'Weekly',fMonthly:'Monthly',fEvery:'Every few days',remDays:'Which days?',remDom:'Which day of the month?',remEveryN:'Every how many days?',remTimes:'Times',addTime:'Add time',remStart:'Starts on',toCal:'Add to calendar (phone alarm)',clearExp:'Move expired to History ({n})',moved:'Moved to History',restored:'Back in stock',restore:'Restore',delForever:'Delete for good',delForeverQ:'Delete it from History for good?',usedOn:'Product finished {d}',expOn:'Expired {d}',scanGot:'Read from the code:',scanName:'Name',scanExp:'Expiry',scanBatch:'Batch',scanSerial:'Serial',scanGtin:'Product number',notFound:'not found',noNameYet:"We don't know this product's name yet. Type it once and next time it fills in by itself.",only1d:'This normal (striped) barcode only holds the product number. Scan the small square (DataMatrix) to get the expiry and batch.',take:'Taken',taken:'✓ Taken',late:'Missed',noRem:'No medicine times yet.',noDose:'No doses today.',remSaved:'Reminder saved',remDeleted:'Reminder deleted',remDelQ:'Delete this reminder?',remNeed:'Add the medicine name and at least one time',ntfAsk:'Want the app to remind you at medicine time?',ntfBlocked:'Alerts are blocked in your browser settings. Turn them on there.',ntfDone:'Alerts are on',ntfTitle:'Medicine time 💊',ntfBody:'{name} {dose} at {time}',dueNow:'Time for {name}',sumDaily:'Every day',sumWeekly:'Weekly: {d}',sumMonthly:'Monthly on day {n}',sumEvery:'Every {n} days',wd:'Sun,Mon,Tue,Wed,Thu,Fri,Sat',qty0Q:'{name} finished? Move it to History?',calDone:'Open the file and add it to your calendar',newRem:'New reminder',editRem:'Edit reminder',next:'Next: {d}',app:'Mini Pharmacy',home:'Home',stock:'Stock',add:'Add',alerts:'Alerts',prefs:'Settings',temp:'Fridge temperature',range:'Safe range {a} to {b}°C',locked:'Fridge is locked',unlocked:'Fridge is unlocked',unlock:'Unlock',lockNow:'Lock now',relock:'Relocks in {s}s',sim:'The fridge is simulated here. Readings become real once we connect the ESP32.',total:'Items',soonN:'Expiring',expN:'Expired',soon:'Expiring soon',allGood:'Everything is in date.',all:'All',med:'Medicines',skin:'Skincare',search:'Search by name or code',ok:'Good',warn:'Soon',bad:'Expired',left:'{n} days left',ago:'Expired {n} days ago',today:'Expires today',addTitle:'Add product',editTitle:'Edit product',scan:'Scan the code',scanHint:'Point the camera at the barcode or DataMatrix square on the box',camHint:'Keep the small square on the box inside the green frame, close enough to look sharp',camTip:'Found the striped barcode. Point at the small square to read expiry and batch…',torch:'Light',camErr:"Couldn't open the camera. Allow camera access, or take a photo instead.",usePhoto:'Use a photo instead',code:'Code',name:'Product name',cat:'Category',qty:'Quantity',exp:'Expiry date',batch:'Batch number',photo:'Product photo',photoBtn:'Take photo',save:'Save',del:'Delete',cancel:'Cancel',saved:'Product saved',deleted:'Product deleted',reading:'Reading the code…',scanned:'Code read, details filled in',noScan:"Couldn't read the code. Try a closer photo or type it in.",need:'Add a name and expiry date',pinTitle:'Lock PIN',pinHint:'Sample PIN: 1234',pinWrong:'Wrong PIN',evUnlock:'Unlocked from the app',evLock:'Fridge locked',evAuto:'Fridge locked automatically',evTemp:'Temperature out of range: {t}°',alExp:'{name} has expired',alSoon:'{name} expires in {n} days',alToday:'{name} expires today',noAlerts:'No alerts right now',log:'Fridge log',noLog:'Nothing yet',lang:'Language',pin:'Lock PIN',newPin:'New 4-digit PIN',change:'Change',pinSaved:'PIN changed',pinBad:'PIN must be 4 digits',tempRange:'Temperature range (°C)',min:'Min',max:'Max',remind:'Remind me before expiry',days:'days',autolock:'Auto-lock after (seconds)',users:'Users',sampleUsers:'Sample names for the demo.',admin:'Admin',member:'Member',reset:'Restore sample data',resetQ:'Sure? Your changes will be cleared.',yes:'Yes',delQ:'Delete this product?',sample:'The products shown are samples.',other:'ع',nameHint:'Type the first letters, e.g. Panadol',autoPhoto:'Photo added automatically from the app list. Tap it to see it large. If your box looks different, take a photo of it instead.',mine:'From your products',front:'Front',back:'Back',close:'Close',credits:'Medicine photo credits',online:'Found this product online and filled it in'}
+ar:{hum:'الرطوبة',frNone:'ما فيه ثلاجة مربوطة. اربطها من الإعدادات.',frOn:'الثلاجة متصلة',frOff:'الثلاجة مو متصلة · آخر مرة {d}',frWait:'ننتظر أول قراءة من الثلاجة',frFirst:'اربط الثلاجة أول: امسح الملصق اللي عليها',frOffline:'الثلاجة مو متصلة بالنت الحين',frSent:'أرسلنا أمر الفتح للثلاجة',evOpenBy:'{by} فتح القفل من التطبيق',evCard:'انفتحت الثلاجة بالبطاقة ({n})',evCardNew:'انضافت بطاقة جديدة ({n})',evCardBad:'أحد حاول يفتح ببطاقة مو مسجّلة ({n})',hist:'السجل',histNote:'هنا المنتجات اللي شلتها: انتهى المنتج أو انتهت الصلاحية. ما تطلع في القائمة الرئيسية.',serial:'الرقم التسلسلي',medsTitle:'مواعيد الأدوية',meds:'المواعيد',ntfOn:'شغّل التنبيهات',todayH:'اليوم',myMeds:'أدويتي الدورية',remAdd:'أضف موعد دواء',ntfNote:'التنبيه يوصلك والتطبيق مفتوح أو شغّال بالخلفية. عشان يرن حتى والجوال مقفل، اضغط على الموعد ثم «أضفه للتقويم».',rmHint:'وين راح المنتج؟ بينتقل للسجل وما يطلع في القائمة.',rmUsed:'انتهى المنتج',rmExp:'انتهت الصلاحية',remName:'اسم الدواء',remDose:'الجرعة',remDoseHint:'مثل: حبة وحدة',remFreq:'كم مرة؟',fDaily:'يومي',fWeekly:'أسبوعي',fMonthly:'شهري',fEvery:'كل كم يوم',remDays:'أي أيام؟',remDom:'أي يوم في الشهر؟',remEveryN:'كل كم يوم؟',remTimes:'الأوقات',addTime:'أضف الوقت',remStart:'يبدأ من',toCal:'أضفه للتقويم (منبّه بالجوال)',clearExp:'انقل المنتهية للسجل ({n})',moved:'انتقل للسجل',restored:'رجع للمخزون',restore:'رجّعه',delForever:'احذفه نهائيًا',delForeverQ:'تحذفه نهائيًا من السجل؟',usedOn:'انتهى المنتج {d}',expOn:'انتهت الصلاحية {d}',scanGot:'هذا اللي قريناه من الكود:',scanName:'الاسم',scanExp:'الانتهاء',scanBatch:'التشغيلة',scanSerial:'التسلسلي',scanGtin:'رقم المنتج',notFound:'ما لقيناه',noNameYet:'اسم الدواء ما هو مسجّل عندنا. اكتبه مرة وحدة، والمرة الجاية يتعبّى لحاله.',only1d:'هذا الباركود العادي (الخطوط) فيه رقم المنتج بس. امسح المربع الصغير (DataMatrix) عشان يطلع تاريخ الانتهاء والتشغيلة.',take:'أخذته',taken:'✓ أخذته',late:'فات وقته',noRem:'ما أضفت مواعيد للحين.',noDose:'ما عندك جرعات اليوم.',remSaved:'انحفظ الموعد',remDeleted:'انحذف الموعد',remDelQ:'تحذف هذا الموعد؟',remNeed:'اكتب اسم الدواء وأضف وقت واحد على الأقل',ntfAsk:'تبي التطبيق ينبهك وقت الدواء؟',ntfBlocked:'التنبيهات مقفلة من إعدادات المتصفح. فعّلها من الإعدادات.',ntfDone:'التنبيهات شغالة',ntfTitle:'وقت الدواء 💊',ntfBody:'{name} {dose} الساعة {time}',dueNow:'وقت {name} الحين',sumDaily:'كل يوم',sumWeekly:'كل أسبوع: {d}',sumMonthly:'كل شهر يوم {n}',sumEvery:'كل {n} أيام',wd:'أحد,اثنين,ثلاثاء,أربعاء,خميس,جمعة,سبت',qty0Q:'انتهى {name}؟ ننقله للسجل؟',calDone:'افتح الملف وأضفه للتقويم',newRem:'موعد جديد',editRem:'تعديل الموعد',next:'الجاي: {d}',app:'الصيدلية الصغيرة',home:'الرئيسية',stock:'المخزون',add:'إضافة',alerts:'التنبيهات',prefs:'الإعدادات',temp:'حرارة الثلاجة',range:'النطاق المناسب {a} إلى {b}°م',locked:'الثلاجة مقفلة',unlocked:'الثلاجة مفتوحة',unlock:'افتح القفل',lockNow:'اقفل الحين',relock:'تنقفل تلقائيًا بعد {s} ثانية',sim:'الثلاجة هنا محاكاة، وأول ما نربط ESP32 تصير القراءات حقيقية.',total:'منتج',soonN:'قرّب ينتهي',expN:'منتهي',soon:'قرّب ينتهي',allGood:'كل المنتجات صلاحيتها سليمة.',all:'الكل',med:'أدوية',skin:'سكن كير',search:'ابحث بالاسم أو الكود',ok:'سليم',warn:'قرّب',bad:'منتهي',left:'باقي {n} يوم',ago:'انتهى قبل {n} يوم',today:'ينتهي اليوم',addTitle:'إضافة منتج',editTitle:'تعديل منتج',scan:'امسح الكود',scanHint:'وجّه الكاميرا على الباركود أو مربع DataMatrix اللي على العلبة',camHint:'خلّ المربع الصغير اللي على العلبة داخل الإطار الأخضر، وقرّب لين يصير واضح',camTip:'لقينا الباركود العادي. وجّه على المربع الصغير عشان نقرأ الانتهاء والتشغيلة…',torch:'الفلاش',camErr:'ما انفتحت الكاميرا. اسمح للتطبيق يستخدم الكاميرا، أو صوّر الكود بدالها.',usePhoto:'صوّر الكود بدال',code:'الكود',name:'اسم المنتج',cat:'التصنيف',qty:'الكمية',exp:'تاريخ الانتهاء',batch:'رقم التشغيلة',photo:'صورة المنتج',photoBtn:'صوّر المنتج',save:'احفظ',del:'احذف',cancel:'إلغاء',saved:'انحفظ المنتج',deleted:'انحذف المنتج',reading:'نقرأ الكود…',scanned:'انقرأ الكود وتعبّت البيانات',noScan:'ما انقرأ الكود. صوّره من قريب أو اكتبه يدوي.',need:'اكتب الاسم وتاريخ الانتهاء',pinTitle:'رمز القفل',pinHint:'الرمز التجريبي 1234',pinWrong:'الرمز غلط',evUnlock:'انفتح القفل من التطبيق',evLock:'انقفلت الثلاجة',evAuto:'انقفلت الثلاجة تلقائيًا',evTemp:'الحرارة طلعت عن النطاق: {t}°',alExp:'{name} منتهي الصلاحية',alSoon:'{name} ينتهي بعد {n} يوم',alToday:'{name} ينتهي اليوم',noAlerts:'ما فيه تنبيهات الحين',log:'سجل الثلاجة',noLog:'ما فيه شي للحين',lang:'اللغة',pin:'رمز القفل',newPin:'رمز جديد من 4 أرقام',change:'غيّر',pinSaved:'تغيّر الرمز',pinBad:'الرمز لازم 4 أرقام',tempRange:'نطاق الحرارة (°م)',min:'أدنى',max:'أعلى',remind:'نبّهني قبل الانتهاء بـ',days:'يوم',autolock:'القفل التلقائي بعد (ثانية)',users:'المستخدمين',sampleUsers:'الأسماء تجريبية للعرض.',admin:'مسؤول',member:'عضو',reset:'رجّع البيانات التجريبية',resetQ:'أكيد؟ بتنمسح تعديلاتك.',yes:'إيه',delQ:'تحذف هذا المنتج؟',sample:'المنتجات الموجودة تجريبية للعرض.',other:'EN',nameHint:'اكتب أول حروف الاسم، مثل بنادول',autoPhoto:'الصورة انضافت تلقائيًا من قائمة التطبيق. اضغط عليها تشوفها كبيرة. إذا علبتك شكلها غير، صوّرها بدالها.',mine:'من منتجاتك',front:'من قدّام',back:'من ورا',close:'إغلاق',credits:'مصادر صور الأدوية',online:'لقينا المنتج في الإنترنت وتعبّت بياناته'},
+en:{hum:'Humidity',frNone:'No fridge linked. Link it in Settings.',frOn:'Fridge online',frOff:'Fridge offline · last seen {d}',frWait:'Waiting for the first reading',frFirst:'Link the fridge first: scan the sticker on it',frOffline:'The fridge is offline right now',frSent:'Open command sent to the fridge',evOpenBy:'{by} unlocked it from the app',evCard:'Opened with a card ({n})',evCardNew:'New card added ({n})',evCardBad:'Someone tried an unknown card ({n})',hist:'History',histNote:'Products you removed: finished or expired. They are not shown in the main list.',serial:'Serial number',medsTitle:'Medicine schedule',meds:'Schedule',ntfOn:'Turn on alerts',todayH:'Today',myMeds:'My regular medicines',remAdd:'Add a medicine time',ntfNote:'Alerts reach you while the app is open or in the background. To get an alarm even with the phone locked, open a reminder and tap “Add to calendar”.',rmHint:'What happened to it? It moves to History and leaves the list.',rmUsed:'Product finished',rmExp:'Expired',remName:'Medicine name',remDose:'Dose',remDoseHint:'e.g. one tablet',remFreq:'How often?',fDaily:'Daily',fWeekly:'Weekly',fMonthly:'Monthly',fEvery:'Every few days',remDays:'Which days?',remDom:'Which day of the month?',remEveryN:'Every how many days?',remTimes:'Times',addTime:'Add time',remStart:'Starts on',toCal:'Add to calendar (phone alarm)',clearExp:'Move expired to History ({n})',moved:'Moved to History',restored:'Back in stock',restore:'Restore',delForever:'Delete for good',delForeverQ:'Delete it from History for good?',usedOn:'Product finished {d}',expOn:'Expired {d}',scanGot:'Read from the code:',scanName:'Name',scanExp:'Expiry',scanBatch:'Batch',scanSerial:'Serial',scanGtin:'Product number',notFound:'not found',noNameYet:"We don't know this product's name yet. Type it once and next time it fills in by itself.",only1d:'This normal (striped) barcode only holds the product number. Scan the small square (DataMatrix) to get the expiry and batch.',take:'Taken',taken:'✓ Taken',late:'Missed',noRem:'No medicine times yet.',noDose:'No doses today.',remSaved:'Reminder saved',remDeleted:'Reminder deleted',remDelQ:'Delete this reminder?',remNeed:'Add the medicine name and at least one time',ntfAsk:'Want the app to remind you at medicine time?',ntfBlocked:'Alerts are blocked in your browser settings. Turn them on there.',ntfDone:'Alerts are on',ntfTitle:'Medicine time 💊',ntfBody:'{name} {dose} at {time}',dueNow:'Time for {name}',sumDaily:'Every day',sumWeekly:'Weekly: {d}',sumMonthly:'Monthly on day {n}',sumEvery:'Every {n} days',wd:'Sun,Mon,Tue,Wed,Thu,Fri,Sat',qty0Q:'{name} finished? Move it to History?',calDone:'Open the file and add it to your calendar',newRem:'New reminder',editRem:'Edit reminder',next:'Next: {d}',app:'Mini Pharmacy',home:'Home',stock:'Stock',add:'Add',alerts:'Alerts',prefs:'Settings',temp:'Fridge temperature',range:'Safe range {a} to {b}°C',locked:'Fridge is locked',unlocked:'Fridge is unlocked',unlock:'Unlock',lockNow:'Lock now',relock:'Relocks in {s}s',sim:'The fridge is simulated here. Readings become real once we connect the ESP32.',total:'Items',soonN:'Expiring',expN:'Expired',soon:'Expiring soon',allGood:'Everything is in date.',all:'All',med:'Medicines',skin:'Skincare',search:'Search by name or code',ok:'Good',warn:'Soon',bad:'Expired',left:'{n} days left',ago:'Expired {n} days ago',today:'Expires today',addTitle:'Add product',editTitle:'Edit product',scan:'Scan the code',scanHint:'Point the camera at the barcode or DataMatrix square on the box',camHint:'Keep the small square on the box inside the green frame, close enough to look sharp',camTip:'Found the striped barcode. Point at the small square to read expiry and batch…',torch:'Light',camErr:"Couldn't open the camera. Allow camera access, or take a photo instead.",usePhoto:'Use a photo instead',code:'Code',name:'Product name',cat:'Category',qty:'Quantity',exp:'Expiry date',batch:'Batch number',photo:'Product photo',photoBtn:'Take photo',save:'Save',del:'Delete',cancel:'Cancel',saved:'Product saved',deleted:'Product deleted',reading:'Reading the code…',scanned:'Code read, details filled in',noScan:"Couldn't read the code. Try a closer photo or type it in.",need:'Add a name and expiry date',pinTitle:'Lock PIN',pinHint:'Sample PIN: 1234',pinWrong:'Wrong PIN',evUnlock:'Unlocked from the app',evLock:'Fridge locked',evAuto:'Fridge locked automatically',evTemp:'Temperature out of range: {t}°',alExp:'{name} has expired',alSoon:'{name} expires in {n} days',alToday:'{name} expires today',noAlerts:'No alerts right now',log:'Fridge log',noLog:'Nothing yet',lang:'Language',pin:'Lock PIN',newPin:'New 4-digit PIN',change:'Change',pinSaved:'PIN changed',pinBad:'PIN must be 4 digits',tempRange:'Temperature range (°C)',min:'Min',max:'Max',remind:'Remind me before expiry',days:'days',autolock:'Auto-lock after (seconds)',users:'Users',sampleUsers:'Sample names for the demo.',admin:'Admin',member:'Member',reset:'Restore sample data',resetQ:'Sure? Your changes will be cleared.',yes:'Yes',delQ:'Delete this product?',sample:'The products shown are samples.',other:'ع',nameHint:'Type the first letters, e.g. Panadol',autoPhoto:'Photo added automatically from the app list. Tap it to see it large. If your box looks different, take a photo of it instead.',mine:'From your products',front:'Front',back:'Back',close:'Close',credits:'Medicine photo credits',online:'Found this product online and filled it in'}
 };
 const SAMPLE=()=>[
  {id:'s1',name:'Panadol 500mg',cat:'med',qty:2,exp:'2027-08-31',code:'06285074000123',batch:'PA2291',photo:''},
@@ -537,7 +528,7 @@ function renderAlerts(){
   const a=[];
   sorted().forEach(i=>{const d=daysLeft(i.exp),st=status(d);if(st==='bad')a.push(`<div class="al"><i class="bad">!</i><div>${t('alExp',{name:esc(i.name)})}<small>${fmtD(i.exp)}</small></div></div>`);else if(st==='warn')a.push(`<div class="al"><i class="warn">${d}</i><div>${d===0?t('alToday',{name:esc(i.name)}):t('alSoon',{name:esc(i.name),n:d})}<small>${fmtD(i.exp)}</small></div></div>`)});
   $('#alist').innerHTML=a.length?a.join(''):`<p class="empty">${t('noAlerts')}</p>`;
-  $('#loglist').innerHTML=S.log.length?S.log.map(e=>`<div class="al"><i class="${e.k==='evTemp'?'bad':'ok'}">${e.k==='evTemp'?'°':e.k==='evUnlock'?'↑':'↓'}</i><div>${t(e.k,e.v)}<small>${fmtT(e.at)}</small></div></div>`).join(''):`<p class="empty">${t('noLog')}</p>`;
+  $('#loglist').innerHTML=S.log.length?S.log.map(e=>`<div class="al"><i class="${e.k==='evTemp'||e.k==='evCardBad'?'bad':'ok'}">${{evTemp:'°',evCardBad:'!',evCardNew:'+',evUnlock:'↑',evOpenBy:'↑',evCard:'↑'}[e.k]||'↓'}</i><div>${t(e.k,e.v)}<small>${fmtT(e.at)}</small></div></div>`).join(''):`<p class="empty">${t('noLog')}</p>`;
   const n=S.items.filter(i=>status(daysLeft(i.exp))!=='ok').length;
   $('#badge').textContent=n||'';
 }
@@ -557,115 +548,44 @@ function applyLang(){
 }
 
 
-/* ---------- LIVE ESP32 CONNECTION ---------- */
-
-// Replace this IP with the one from your Serial Monitor
-const ESP32_IP = "192.168.8.195";
-
-async function updateSensorData() {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 2500);
-
-  try {
-    const response = await fetch(
-      `http://${ESP32_IP}/api/sensor`,
-      {
-        cache: "no-store",
-        signal: controller.signal
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("ESP32 sensor unavailable");
-    }
-
-    const data = await response.json();
-
-    if (
-      !Number.isFinite(data.temperature) ||
-      !Number.isFinite(data.humidity)
-    ) {
-      throw new Error("Invalid sensor data");
-    }
-
-    // Update temperature
-    temp = data.temperature;
-    renderTemp();
-
-   
-    // Update humidity
-    document.getElementById("hv").textContent =
-      data.humidity.toFixed(1);
-
-    // Real F3BC Bluetooth connection status
-    const bluetoothStatus =
-      document.getElementById("esp-status");
-
-    if (data.bluetoothConnected === true) {
-      bluetoothStatus.textContent =
-        "● F3BC Bluetooth Connected";
-      bluetoothStatus.style.color = "#007a4d";
-    } else {
-      bluetoothStatus.textContent =
-        "● F3BC Bluetooth Disconnected";
-      bluetoothStatus.style.color = "#e5383b";
-    }
-
-    // Check temperature against configured limits
-    const outsideRange =
-      temp < S.prefs.min || temp > S.prefs.max;
-
-    if (outsideRange && !out) {
-      addLog("evTemp", { t: temp.toFixed(1) });
-    }
-
-    out = outsideRange;
-
-  } catch (error) {
-    console.error("ESP32 connection error:", error);
-
-    temp = NaN;
-    renderTemp();
-
-    document.getElementById("hv").textContent = "--";
-
-    document.getElementById("esp-status").textContent =
-  "● ESP32 Unreachable — Bluetooth Status Unknown";
-
-document.getElementById("esp-status").style.color =
-  "#e5383b";
-    out = false;
-
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-// Request a measurement every 3 seconds
-setInterval(updateSensorData, 3000);
-
-// First reading immediately
-updateSensorData();
-
-/* ---------- fridge: temperature + lock ---------- */
-let temp=NaN,out=false,unlocked=false,left=0,timer=null;
+/* ---------- fridge: temperature + lock ----------
+   The real fridge (ESP32) reports through sync.js: MPH.setFridge({t,h,at,locked,until,hasLock}).
+   Opening sends a command to the fridge; the fridge itself locks again after the auto-lock time. */
+let temp=NaN,hum=NaN,unlocked=false,fr=null,frTick=null;
 const addLog=(k,v={})=>{S.log.unshift({k,v,at:Date.now()});S.log=S.log.slice(0,25);save();renderAlerts()};
-function renderTemp() {
-  const s = Number.isFinite(temp) ? temp.toFixed(1) : "--";
-
-  $('#tv').textContent = s;
-  $('#dtemp').textContent = s + '°';
-}function renderLock(){
+const frOnline=()=>!!(fr&&fr.at&&Date.now()-fr.at<180000);
+MPH.setFridge=d=>{
+  fr=d||null;
+  temp=fr&&Number.isFinite(fr.t)?fr.t:NaN;hum=fr&&Number.isFinite(fr.h)?fr.h:NaN;
+  unlocked=!!(fr&&fr.locked===false&&frOnline()&&(!fr.until||fr.until>Date.now()));
+  clearInterval(frTick);if(unlocked)frTick=setInterval(()=>{if(fr&&fr.until&&fr.until<=Date.now())unlocked=false;renderLock();if(!unlocked)clearInterval(frTick)},1000);
+  renderTemp();renderLock();
+};
+function renderTemp(){
+  const s=Number.isFinite(temp)?temp.toFixed(1):'--';
+  $('#tv').textContent=s;$('#dtemp').textContent=s+'°';
+  $('#hv').textContent=Number.isFinite(hum)?hum.toFixed(0):'--';
+  $('#humbox').hidden=!!(fr&&fr.at&&fr.h==null);
+  const st=$('#esp-status');
+  st.textContent=!fr?t('frNone'):frOnline()?'● '+t('frOn'):'○ '+(fr.at?t('frOff',{d:fmtT(fr.at)}):t('frWait'));
+}
+function renderLock(){
+  const noLock=!!(fr&&fr.hasLock===false);
   $('#fridge').classList.toggle('open',unlocked);
+  $('#lockst').hidden=noLock;$('#lockbtn').hidden=noLock;
   $('#lockst').innerHTML=(unlocked?ICON.lockO:ICON.lockC)+`<span>${t(unlocked?'unlocked':'locked')}</span>`;
-  $('#cd').textContent=unlocked?t('relock',{s:left}):'';
+  const left=unlocked&&fr&&fr.until?Math.max(0,Math.round((fr.until-Date.now())/1000)):0;
+  $('#cd').textContent=left?t('relock',{s:left}):'';
   $('#lockbtn').textContent=t(unlocked?'lockNow':'unlock');
 }
-function setLock(u,auto){
-  unlocked=u;clearInterval(timer);
-  if(u){left=S.prefs.auto;timer=setInterval(()=>{left--;if(left<=0)setLock(false,true);else renderLock()},1000);addLog('evUnlock')}
-  else addLog(auto?'evAuto':'evLock');
-  renderLock();
+function lockTap(){
+  if(!fr){toast(t('frFirst'));go('prefs');return}
+  if(!frOnline()){toast(t('frOffline'));return}
+  if(unlocked)MPH.fridgeCmd&&MPH.fridgeCmd('lock');else openPin();
+}
+async function openFridge(){
+  if(!MPH.fridgeCmd)return;
+  if(await MPH.fridgeCmd('open')){addLog('evOpenBy',{by:MPH.me?MPH.me():''});toast(t('frSent'))}
 }
 
 
@@ -680,7 +600,7 @@ function padKey(k){
   if(k==='del')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;
   drawDots();
   if(pin.length===4){
-    if(pin===S.prefs.pin){closePin();setLock(true)}
+    if(pin===S.prefs.pin){closePin();openFridge()}
     else{const d=$('#dots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');toast(t('pinWrong'));pin='';setTimeout(drawDots,350)}
   }
 }
@@ -896,7 +816,7 @@ async function openScanner(){
 }
 function closeScanner(){scanning=false;torchOn=false;if(stream){stream.getTracks().forEach(k=>k.stop());stream=null}track=null;$('#vid').srcObject=null;$('#scanm').classList.remove('on')}
 $('#torch').addEventListener('click',async()=>{if(!track)return;torchOn=!torchOn;try{await track.applyConstraints({advanced:[{torch:torchOn}]})}catch(e){}});
-function gotCode(raw){closeScanner();if(navigator.vibrate)navigator.vibrate(80);applyCode(raw,true);toast(t('scanned'))}
+function gotCode(raw){const fid=MPH.fridgeFromText&&MPH.fridgeFromText(raw);if(fid&&/fridge=|MPH-FRIDGE/i.test(raw)){closeScanner();MPH.fridgeLink(fid);return}closeScanner();if(navigator.vibrate)navigator.vibrate(80);applyCode(raw,true);toast(t('scanned'))}
 $('#scanbtn').addEventListener('click',openScanner);
 $('#camclose').addEventListener('click',closeScanner);
 $('#scanf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;closeScanner();toast(t('reading'));const raw=await decode(f);if(navigator.vibrate&&raw)navigator.vibrate(80);if(!raw)return toast(t('noScan'));applyCode(raw,true);toast(t('scanned'))});
@@ -1080,21 +1000,16 @@ document.addEventListener('click',e=>{
   else if(d.lang){S.prefs.lang=d.lang;save();applyLang()}
   else if(d.day){const n=+d.day,a=S.prefs.days;if(a.includes(n)){if(a.length>1)S.prefs.days=a.filter(x=>x!==n)}else S.prefs.days=[...a,n].sort((x,y)=>y-x);save();renderAll()}
   else if(d.k)padKey(d.k);
-  else if(b.id==='lockbtn'){if(unlocked)setLock(false);else openPin()}
+  else if(b.id==='lockbtn')lockTap();
   else if(b.id==='langbtn'){S.prefs.lang=L()==='ar'?'en':'ar';save();applyLang()}
 });
 $('#viewm').addEventListener('click',e=>{if(e.target.id==='viewm')closeView()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeView()});
 document.addEventListener('keydown',e=>{if(!$('#pinm').classList.contains('on'))return;if(/^\d$/.test(e.key))padKey(e.key);else if(e.key==='Backspace')padKey('del');else if(e.key==='Escape')closePin()});
 
-Object.assign(MPH,{renderAll,toast,ask});
+Object.assign(MPH,{renderAll,toast,ask,openScanner});
+setInterval(()=>{if(fr)MPH.setFridge(fr)},30000);
 applyLang();renderTemp();show();checkDue();
-// Physical F3BC lock integration status
-const lockButton = document.getElementById("lockbtn");
-
-lockButton.disabled = true;
-lockButton.style.opacity = "0.5";
-lockButton.textContent = "F3BC — Setup required";
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

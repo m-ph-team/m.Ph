@@ -8,7 +8,7 @@ const {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup,
   GoogleAuthProvider, signOut, updateProfile, sendPasswordResetEmail,
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, collection, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion, arrayRemove,
+  doc, collection, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion, arrayRemove, serverTimestamp,
   connectAuthEmulator, connectFirestoreEmulator,
 } = CONFIG ? await import('./vendor/firebase.js') : {};
 
@@ -30,6 +30,18 @@ const W = {
     resetSent: 'أرسلنا لك رابط على إيميلك', outQ: 'تسجّل خروج؟ بياناتك بتبقى محفوظة في حسابك.',
     shareMsg: 'انضم لثلاجة العائلة في تطبيق الصيدلية الصغيرة. الرمز: {c}', copied: 'انسخ الرمز',
     you: '(أنت)', owner: 'صاحب الحساب', wait: 'لحظة…', leave: 'اطلع من العائلة',
+    fr: 'الثلاجة الذكية', frSignIn: 'سجّل دخول أول، وبعدين نربط الثلاجة بعائلتك.',
+    frHow: 'امسح ملصق QR اللي على الثلاجة بكاميرا الجوال، أو اكتب الرمز المكتوب تحته.',
+    frScan: 'امسح ملصق الثلاجة', frLink: 'اربط', frCode: 'رمز الثلاجة',
+    frLinkQ: 'تربط الثلاجة {id} بعائلتك؟ كل أفراد العائلة بيشوفون حرارتها ويقدرون يفتحونها.',
+    frLinked: 'انربطت الثلاجة ✓', frAlready: 'الثلاجة مربوطة بعائلتك من قبل ✓',
+    frNotFound: 'ما لقينا ثلاجة بهذا الرمز. تأكد إن الثلاجة شغالة ومتصلة بالواي فاي، وجرّب بعد دقيقة.',
+    frTaken: 'هذي الثلاجة مربوطة بعائلة ثانية.', frOn: 'متصلة الحين', frOff: 'مو متصلة · آخر مرة {d}', frNever: 'ما اتصلت للحين',
+    frCards: 'بطاقات الفتح', frNoCards: 'ما فيه بطاقات. اضغط «أضف بطاقة» وقرّب البطاقة من القارئ.',
+    frAddCard: 'أضف بطاقة', frLearn: 'قرّب البطاقة الجديدة من قارئ الثلاجة خلال 30 ثانية', frLearning: 'الثلاجة تنتظر البطاقة…',
+    frCard: 'بطاقة {n}', frDelCardQ: 'تشيل هذي البطاقة؟ ما عاد تفتح الثلاجة.', frUnlink: 'فك ربط الثلاجة',
+    frUnlinkQ: 'تفك ربط الثلاجة من عائلتك؟ تقدر تربطها مرة ثانية بالملصق.', frUnlinked: 'انفك ربط الثلاجة',
+    frNoLock: 'القفل يشتغل لحاله ببطاقته الخاصة، والتطبيق يعرض الحرارة والرطوبة والتنبيهات.', frOffline: 'الثلاجة مو متصلة بالنت الحين',
     e: {
       'auth/invalid-credential': 'الإيميل أو كلمة المرور غلط', 'auth/wrong-password': 'كلمة المرور غلط',
       'auth/user-not-found': 'ما فيه حساب بهذا الإيميل', 'auth/email-already-in-use': 'هذا الإيميل له حساب. اضغط «عندي حساب»',
@@ -52,6 +64,18 @@ const W = {
     resetSent: 'We emailed you a reset link', outQ: 'Sign out? Your data stays saved in your account.',
     shareMsg: 'Join our family fridge in the Mini Pharmacy app. Code: {c}', copied: 'Copy the code',
     you: '(you)', owner: 'Owner', wait: 'One moment…', leave: 'Leave this family',
+    fr: 'Smart fridge', frSignIn: 'Sign in first, then link the fridge to your family.',
+    frHow: 'Scan the QR sticker on the fridge with your phone camera, or type the code printed under it.',
+    frScan: 'Scan the fridge sticker', frLink: 'Link', frCode: 'Fridge code',
+    frLinkQ: 'Link fridge {id} to your family? Everyone in the family will see its temperature and can open it.',
+    frLinked: 'Fridge linked ✓', frAlready: 'This fridge is already linked to your family ✓',
+    frNotFound: "No fridge with this code. Make sure it's on and connected to Wi-Fi, then try again in a minute.",
+    frTaken: 'This fridge is linked to another family.', frOn: 'Online now', frOff: 'Offline · last seen {d}', frNever: 'Not connected yet',
+    frCards: 'Unlock cards', frNoCards: 'No cards yet. Tap “Add card” and hold the card to the reader.',
+    frAddCard: 'Add card', frLearn: 'Hold the new card to the fridge reader within 30 seconds', frLearning: 'The fridge is waiting for the card…',
+    frCard: 'Card {n}', frDelCardQ: 'Remove this card? It will no longer open the fridge.', frUnlink: 'Unlink fridge',
+    frUnlinkQ: 'Unlink the fridge from your family? You can link it again with the sticker.', frUnlinked: 'Fridge unlinked',
+    frNoLock: 'The lock works on its own with its own card; the app shows temperature, humidity and alerts.', frOffline: 'The fridge is offline right now',
     e: {
       'auth/invalid-credential': 'Wrong email or password', 'auth/wrong-password': 'Wrong password',
       'auth/user-not-found': 'No account with this email', 'auth/email-already-in-use': 'This email already has an account. Tap “I have an account”',
@@ -81,6 +105,7 @@ function card() {
   return c;
 }
 function render() {
+  renderFridge();
   const c = card();
   if (!CONFIG) { c.innerHTML = `<b>${w('acc')}</b><p class="note">${w('accSoon')}</p>`; return; }
   if (busy) { c.innerHTML = `<b>${w('acc')}</b><p class="note">${w('wait')}</p>`; return; }
@@ -143,7 +168,10 @@ function push() {
     for (const id of [...last[c].keys()]) if (!seen.has(id)) { b.delete(doc(db, 'homes', home, c, id)); last[c].delete(id); n++; }
   }
   const p = JSON.stringify(sharedPrefs());
-  if (p !== lastPrefs) { b.update(doc(db, 'homes', home), { prefs: JSON.parse(p) }); lastPrefs = p; n++; }
+  if (p !== lastPrefs) {
+    b.update(doc(db, 'homes', home), { prefs: JSON.parse(p) }); lastPrefs = p; n++;
+    if (fridgeId) updateDoc(doc(db, 'fridges', fridgeId), { cfg: fridgeCfg() }).catch((e) => console.warn('fridge cfg', e));
+  }
   if (n) b.commit().catch((e) => console.warn('sync', e));
   M.saveLocal();
 }
@@ -167,7 +195,9 @@ function listen() {
       Object.assign(M.S.prefs, homeDoc.prefs);
       reRender();
     } else if (homeDoc) { lastPrefs = ''; push(); }
+    watchFridge();
     render();
+    if (homeDoc && localStorage.getItem(PEND)) linkFridge(localStorage.getItem(PEND));
   }, (e) => console.warn('home', e)));
   for (const c of COLLS) {
     unsubs.push(onSnapshot(collection(db, 'homes', home, c), (snap) => {
@@ -191,7 +221,7 @@ function listen() {
     }, (e) => console.warn(c, e)));
   }
 }
-function stop() { unsubs.forEach((u) => u()); unsubs = []; }
+function stop() { unsubs.forEach((u) => u()); unsubs = []; homeDoc = null; watchFridge(); }
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => ABC[b % ABC.length]).join('');
@@ -263,12 +293,144 @@ async function leave() {
   } catch (e) { M.toast(errMsg(e)); }
 }
 
+/* ---------- smart fridge (ESP32) ----------
+   fridges/{ID}: the ESP32 writes t, h, at, locked, until, hasLock, learn, cards; the family writes home, cmd, cfg, names.
+   The QR sticker holds https://m-ph-team.github.io/m.Ph/APP/?fridge=ID */
+const PEND = 'mph-fridge-link';
+let fridgeId = null, fridgeUnsub = null, fridge = null;
+const fridgeFromText = (txt) => {
+  const s = String(txt || '').trim();
+  const m = s.match(/[?&#]fridge=([A-Za-z0-9]{6,12})\b/) || s.match(/^(?:MPH-FRIDGE:)?([A-Za-z0-9]{6,12})$/i);
+  return m ? m[1].toUpperCase() : null;
+};
+const fridgeCfg = () => ({ min: M.S.prefs.min, max: M.S.prefs.max, auto: M.S.prefs.auto });
+const fridgeOnline = () => !!(fridge && fridge.at && Date.now() - fridge.at < 180000);
+const me = () => (user && (user.displayName || user.email)) || '';
+
+function watchFridge() {
+  const f = (homeDoc && homeDoc.fridge) || null;
+  if (f === fridgeId) return;
+  if (fridgeUnsub) { fridgeUnsub(); fridgeUnsub = null; }
+  fridgeId = f; fridge = null;
+  if (f) {
+    fridgeUnsub = onSnapshot(doc(db, 'fridges', f), (s) => {
+      fridge = s.exists() ? s.data() : null;
+      M.setFridge && M.setFridge(fridge);
+      renderFridge();
+    }, (e) => console.warn('fridge', e));
+  }
+  M.setFridge && M.setFridge(null);
+  renderFridge();
+}
+
+async function linkFridge(id) {
+  id = fridgeFromText(id);
+  if (!id) return M.toast(w('frNotFound'));
+  if (!CONFIG) return;
+  if (!user || !home || !homeDoc) { localStorage.setItem(PEND, id); location.hash = 'prefs'; M.toast(w('frSignIn')); return; }
+  localStorage.removeItem(PEND);
+  let s;
+  try { s = await getDoc(doc(db, 'fridges', id)); } catch (e) { return M.toast(e?.code === 'permission-denied' ? w('frTaken') : errMsg(e)); }
+  if (!s.exists()) return M.toast(w('frNotFound'));
+  const d = s.data();
+  if (d.home === home) {
+    if (homeDoc.fridge !== id) await updateDoc(doc(db, 'homes', home), { fridge: id }).catch(() => {});
+    return M.toast(w('frAlready'));
+  }
+  if (d.home) return M.toast(w('frTaken'));
+  location.hash = 'prefs';
+  M.ask(w('frLinkQ', { id }), async () => {
+    try {
+      await updateDoc(doc(db, 'fridges', id), { home, cfg: fridgeCfg() });
+      await updateDoc(doc(db, 'homes', home), { fridge: id });
+      M.toast(w('frLinked'));
+    } catch (e) { console.warn('link', e); M.toast(errMsg(e)); }
+  });
+}
+
+async function fridgeCmd(op) {
+  if (!db || !fridgeId) return false;
+  if (!fridgeOnline()) { M.toast(w('frOffline')); return false; }
+  try {
+    await updateDoc(doc(db, 'fridges', fridgeId), { cmd: { n: rid(), op, sec: M.S.prefs.auto, by: me(), at: serverTimestamp() } });
+    return true;
+  } catch (e) { console.warn('cmd', e); M.toast(errMsg(e)); return false; }
+}
+
+function fridgeCard() {
+  let c = $('#frcard');
+  if (!c) {
+    c = document.createElement('div');
+    c.className = 'card'; c.id = 'frcard';
+    card().after(c);
+  }
+  return c;
+}
+function renderFridge() {
+  if (!CONFIG) return;
+  const c = fridgeCard();
+  if (!user || busy) { c.innerHTML = `<b>${w('fr')}</b><p class="note">${w('frSignIn')}</p>`; return; }
+  if (!fridgeId) {
+    if (c.querySelector('#a-fr')) return;   // keep what is being typed
+    c.innerHTML = `<b>${w('fr')}</b><p class="note">${w('frHow')}</p>
+      <button class="btn wide" type="button" data-acc="frscan">${w('frScan')}</button>
+      <div class="inl" style="margin-top:10px"><input type="text" id="a-fr" dir="ltr" autocapitalize="characters" maxlength="12" placeholder="${w('frCode')}"><button class="btn" type="button" data-acc="frlink">${w('frLink')}</button></div>`;
+    return;
+  }
+  const f = fridge || {};
+  const on = fridgeOnline();
+  const seen = f.at ? new Intl.DateTimeFormat(M.lang() === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(f.at)) : '';
+  const names = f.names || {};
+  const cards = Array.isArray(f.cards) ? f.cards : [];
+  const cardList = cards.map((u) => `<li><span>${esc(names[u] || w('frCard', { n: u.slice(-4) }))}</span><button type="button" class="mini red" data-acc="frdel" data-card="${esc(u)}" aria-label="${w('frDelCardQ')}">✕</button></li>`).join('');
+  c.innerHTML = `<b>${w('fr')}</b>
+    <p class="note"><span class="frdot ${on ? 'on' : ''}"></span> ${on ? w('frOn') : f.at ? w('frOff', { d: seen }) : w('frNever')}<br>
+    ${w('frCode')}: <b dir="ltr">${esc(fridgeId)}</b></p>
+    ${f.hasLock === false ? `<p class="note">${w('frNoLock')}</p>` : `
+    <p class="note" style="margin-top:12px"><b>${w('frCards')}</b></p>
+    ${cardList ? `<ul class="mems frcards" style="margin-bottom:10px">${cardList}</ul>` : `<p class="note">${w('frNoCards')}</p>`}
+    ${f.learn ? `<p class="note"><b>${w('frLearning')}</b></p>` : ''}
+    <button class="btn alt wide" type="button" data-acc="frlearn">${w('frAddCard')}</button>`}
+    <button class="btn alt wide" type="button" data-acc="frunlink" style="margin-top:10px">${w('frUnlink')}</button>`;
+}
+setInterval(() => { if (fridgeId) { renderFridge(); M.setFridge && M.setFridge(fridge); } }, 30000);
+
+async function fridgeAction(a, b) {
+  if (a === 'frscan') M.openScanner && M.openScanner();
+  else if (a === 'frlink') await linkFridge($('#a-fr')?.value);
+  else if (a === 'frlearn') { if (await fridgeCmd('learn')) M.toast(w('frLearn')); }
+  else if (a === 'frdel') {
+    const u = b.dataset.card;
+    M.ask(w('frDelCardQ'), () => updateDoc(doc(db, 'fridges', fridgeId), { cards: arrayRemove(u) }).catch((e) => M.toast(errMsg(e))));
+  } else if (a === 'frunlink') {
+    M.ask(w('frUnlinkQ'), async () => {
+      try {
+        const id = fridgeId;
+        await updateDoc(doc(db, 'fridges', id), { home: null, cards: [], cmd: null });
+        await updateDoc(doc(db, 'homes', home), { fridge: null });
+        M.toast(w('frUnlinked'));
+      } catch (e) { console.warn('unlink', e); M.toast(errMsg(e)); }
+    });
+  }
+}
+
+// opened from the sticker: .../APP/?fridge=ID
+{
+  const id = fridgeFromText(location.search);
+  if (id) {
+    localStorage.setItem(PEND, id);
+    history.replaceState(null, '', location.pathname + '#prefs');
+    dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+}
+
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-acc]');
   if (!b) return;
   const a = b.dataset.acc;
   const em = $('#a-email')?.value.trim(), pw = $('#a-pass')?.value;
   try {
+    if (a.startsWith('fr')) return await fridgeAction(a, b);
     if (a === 'mode') { mode = mode === 'up' ? 'in' : 'up'; render(); }
     else if (a === 'login') {
       if (!em || !pw) return M.toast(w('needEP'));
@@ -299,6 +461,10 @@ document.addEventListener('click', async (e) => {
 
 M.onSave = push;
 M.onLang = render;
+M.fridgeCmd = fridgeCmd;
+M.fridgeLink = linkFridge;
+M.fridgeFromText = fridgeFromText;
+M.me = me;
 addEventListener('online', render); addEventListener('offline', render);
 
 if (CONFIG) {
