@@ -9,7 +9,7 @@ const {
   GoogleAuthProvider, signOut, updateProfile, sendPasswordResetEmail,
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   doc, collection, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion, arrayRemove, serverTimestamp,
-  connectAuthEmulator, connectFirestoreEmulator,
+  connectAuthEmulator, connectFirestoreEmulator, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber,
 } = CONFIG ? await import('./vendor/firebase.js') : {};
 
 const M = window.MPH;
@@ -29,6 +29,12 @@ const W = {
     badCode: 'الرمز غلط، تأكد منه', needEP: 'اكتب الإيميل وكلمة المرور', needName: 'اكتب اسمك', welcome: 'تم الدخول ✓',
     resetSent: 'أرسلنا لك رابط على إيميلك', outQ: 'تسجّل خروج؟ بياناتك بتبقى محفوظة في حسابك.',
     shareMsg: 'انضم لثلاجة العائلة في تطبيق الصيدلية الصغيرة. الرمز: {c}', copied: 'انسخ الرمز',
+    byEmail: 'بالإيميل', byPhone: 'برقم الجوال', phone: 'رقم الجوال', phoneHint: 'مثل 0512345678', sendCode: 'أرسل الرمز',
+    code6: 'الرمز (6 أرقام)', confirm: 'تأكيد', codeSent: 'أرسلنا رمز في رسالة إلى {p}', resend: 'غيّر الرقم أو أرسل مرة ثانية',
+    nameFirst: 'اسمك (أول مرة بس)', forgotHow: 'كيف تبي ترجع لحسابك؟', viaEmail: 'رابط على الإيميل', viaPhone: 'رمز على الجوال',
+    viaPhoneNote: 'الرمز يدخلك لحسابك إذا رقمك مضاف فيه. أضفه من الإعدادات بعد ما تدخل.',
+    addPhone: 'أضف رقم جوالك', addPhoneWhy: 'عشان لو نسيت كلمة المرور تدخل برمز يوصلك على الجوال.', phoneAdded: 'انضاف رقم جوالك ✓',
+    yourPhone: 'رقم جوالك: {p}', needPhone: 'اكتب رقم جوالك', needCode: 'اكتب الرمز اللي وصلك',
     you: '(أنت)', owner: 'صاحب الحساب', wait: 'لحظة…', leave: 'اطلع من العائلة',
     fr: 'الثلاجة الذكية', frSignIn: 'سجّل دخول أول، وبعدين نربط الثلاجة بعائلتك.',
     frHow: 'امسح الملصق المربع اللي على الثلاجة بكاميرا الجوال، أو اكتب الرمز المكتوب تحته.',
@@ -48,6 +54,13 @@ const W = {
       'auth/weak-password': 'كلمة المرور لازم 6 حروف أو أكثر', 'auth/invalid-email': 'الإيميل مكتوب غلط',
       'auth/network-request-failed': 'ما فيه إنترنت', 'auth/popup-closed-by-user': 'انقفلت نافذة قوقل',
       'auth/too-many-requests': 'محاولات كثيرة، جرّب بعد شوي', 'auth/unauthorized-domain': 'موقع التطبيق مو مضاف في إعدادات الحسابات',
+      'auth/invalid-phone-number': 'رقم الجوال مكتوب غلط', 'auth/missing-phone-number': 'اكتب رقم جوالك',
+      'auth/invalid-verification-code': 'الرمز غلط', 'auth/code-expired': 'الرمز انتهى، اطلب رمز جديد',
+      'auth/missing-verification-code': 'اكتب الرمز اللي وصلك', 'auth/quota-exceeded': 'وصلنا الحد اليومي للرسائل، جرّب بكرة',
+      'auth/billing-not-enabled': 'رسائل الجوال مو مفعّلة للحين', 'auth/operation-not-allowed': 'الدخول بالجوال مو مفعّل للحين',
+      'auth/credential-already-in-use': 'هذا الرقم مربوط بحساب ثاني', 'auth/account-exists-with-different-credential': 'هذا الرقم مربوط بحساب ثاني',
+      'auth/provider-already-linked': 'حسابك مربوط برقم جوال من قبل', 'auth/captcha-check-failed': 'ما قدرنا نتأكد إنك مو روبوت، جرّب مرة ثانية',
+      'auth/requires-recent-login': 'سجّل خروج وادخل مرة ثانية، وبعدها أضف الرقم',
       x: 'صار خطأ، جرّب مرة ثانية',
     },
   },
@@ -63,6 +76,12 @@ const W = {
     badCode: 'Wrong code, check it again', needEP: 'Enter your email and password', needName: 'Enter your name', welcome: 'Signed in ✓',
     resetSent: 'We emailed you a reset link', outQ: 'Sign out? Your data stays saved in your account.',
     shareMsg: 'Join our family fridge in the Mini Pharmacy app. Code: {c}', copied: 'Copy the code',
+    byEmail: 'Email', byPhone: 'Phone number', phone: 'Phone number', phoneHint: 'e.g. 05xxxxxxxx', sendCode: 'Send code',
+    code6: 'Code (6 digits)', confirm: 'Confirm', codeSent: 'We texted a code to {p}', resend: 'Change number or send again',
+    nameFirst: 'Your name (first time only)', forgotHow: 'How do you want to get back in?', viaEmail: 'Link by email', viaPhone: 'Code by text',
+    viaPhoneNote: 'The code signs you in if your number is added to your account. Add it in Settings after you sign in.',
+    addPhone: 'Add your phone number', addPhoneWhy: 'So if you forget your password you can sign in with a code by text.', phoneAdded: 'Your phone number was added ✓',
+    yourPhone: 'Your phone: {p}', needPhone: 'Enter your phone number', needCode: 'Enter the code you got',
     you: '(you)', owner: 'Owner', wait: 'One moment…', leave: 'Leave this family',
     fr: 'Smart fridge', frSignIn: 'Sign in first, then link the fridge to your family.',
     frHow: 'Scan the QR sticker on the fridge with your phone camera, or type the code printed under it.',
@@ -82,6 +101,13 @@ const W = {
       'auth/weak-password': 'Password needs 6 or more characters', 'auth/invalid-email': 'That email looks wrong',
       'auth/network-request-failed': 'No internet', 'auth/popup-closed-by-user': 'The Google window was closed',
       'auth/too-many-requests': 'Too many tries, wait a little', 'auth/unauthorized-domain': "The app's site isn't added in the account settings",
+      'auth/invalid-phone-number': 'That phone number looks wrong', 'auth/missing-phone-number': 'Enter your phone number',
+      'auth/invalid-verification-code': 'Wrong code', 'auth/code-expired': 'The code expired, ask for a new one',
+      'auth/missing-verification-code': 'Enter the code you got', 'auth/quota-exceeded': 'Daily text limit reached, try tomorrow',
+      'auth/billing-not-enabled': "Phone texts aren't switched on yet", 'auth/operation-not-allowed': "Phone sign-in isn't switched on yet",
+      'auth/credential-already-in-use': 'This number belongs to another account', 'auth/account-exists-with-different-credential': 'This number belongs to another account',
+      'auth/provider-already-linked': 'Your account already has a phone number', 'auth/captcha-check-failed': "Couldn't check you're not a robot, try again",
+      'auth/requires-recent-login': 'Sign out and in again, then add the number',
       x: 'Something went wrong, try again',
     },
   },
@@ -93,6 +119,62 @@ const COLLS = ['items', 'hist', 'rems', 'lib', 'log'];
 const SHARED_PREFS = ['min', 'max', 'days', 'auto', 'pin'];
 let auth = null, db = null, user = null, home = null, homeDoc = null;
 let unsubs = [], last = {}, ready = {}, mode = 'in', busy = false;
+let how = 'email', forgot = false, step = null, manual = false, rv = null;
+const nameOf = (u) => u.displayName || u.email || u.phoneNumber || '';
+
+/* ---------- phone numbers (text message codes) ---------- */
+// 05xxxxxxxx / 5xxxxxxxx / 9665xxxxxxxx / 009665xxxxxxxx -> +9665xxxxxxxx; numbers with + are kept
+function toE164(v) {
+  let d = String(v || '').replace(/[\s\-()]/g, '').replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x));
+  if (d.startsWith('+')) return '+' + d.slice(1).replace(/\D/g, '');
+  d = d.replace(/\D/g, '');
+  if (d.startsWith('00')) return '+' + d.slice(2);
+  if (d.startsWith('966')) return '+' + d;
+  if (d.startsWith('05') && d.length === 10) return '+966' + d.slice(1);
+  if (d.startsWith('5') && d.length === 9) return '+966' + d;
+  return d ? '+' + d : '';
+}
+function verifier() {
+  if (!rv) {
+    let d = $('#recap');
+    if (!d) { d = document.createElement('div'); d.id = 'recap'; document.body.append(d); }
+    rv = new RecaptchaVerifier(auth, d, { size: 'invisible' });
+  }
+  return rv;
+}
+const resetVerifier = () => { try { rv && rv.clear(); } catch (e) {} rv = null; $('#recap')?.remove(); };
+async function sendCode(kind, raw) {
+  const phone = toE164(raw);
+  if (!phone) return M.toast(w('needPhone'));
+  resetVerifier();   // a fresh check each time (an old one can hang after signing out)
+  try {
+    const conf = kind === 'link' ? await linkWithPhoneNumber(user, phone, verifier()) : await signInWithPhoneNumber(auth, phone, verifier());
+    step = { kind, phone, conf, name: $('#a-name')?.value.trim() || '' };
+    render();
+    setTimeout(() => $(kind === 'link' ? '#a-sms2' : '#a-sms')?.focus(), 50);
+  } catch (e) { console.warn('sms', e); resetVerifier(); M.toast(errMsg(e)); }
+}
+async function confirmCode(code) {
+  code = String(code || '').replace(/\D/g, '');
+  if (!code) return M.toast(w('needCode'));
+  const st = step;
+  if (!st) return;
+  if (st.kind === 'link') {
+    try { await st.conf.confirm(code); step = null; render(); M.toast(w('phoneAdded')); } catch (e) { console.warn('link', e); M.toast(errMsg(e)); }
+    return;
+  }
+  manual = true; busy = true; render();
+  try {
+    const cr = await st.conf.confirm(code);
+    if (st.name && !cr.user.displayName) await updateProfile(cr.user, { displayName: st.name });
+    step = null; forgot = false; manual = false;
+    await start(cr.user); M.toast(w('welcome'));
+  } catch (e) {
+    console.warn('code', e); manual = false; busy = false;
+    if (auth.currentUser && !user) { step = null; await start(auth.currentUser); } else render();
+    M.toast(errMsg(e));
+  }
+}
 
 /* ---------- account card in Settings ---------- */
 function card() {
@@ -104,30 +186,51 @@ function card() {
   }
   return c;
 }
+const keepOf = (c) => { const k = { open: [...c.querySelectorAll('details[open]')].map((d) => d.className) }; c.querySelectorAll('input[id]').forEach((i) => { if (i.value) k[i.id] = i.value; }); return k; };
+const restore = (c, k) => { c.querySelectorAll('input[id]').forEach((i) => { if (k[i.id]) i.value = k[i.id]; }); c.querySelectorAll('details').forEach((d) => { if (k.open.includes(d.className)) d.open = true; }); };
 function render() {
   renderFridge();
   const c = card();
+  const keep = keepOf(c);
+  if (auth) auth.languageCode = M.lang();
   if (!CONFIG) { c.innerHTML = `<b>${w('acc')}</b><p class="note">${w('accSoon')}</p>`; return; }
   if (busy) { c.innerHTML = `<b>${w('acc')}</b><p class="note">${w('wait')}</p>`; return; }
   if (!user) {
     const up = mode === 'up';
-    c.innerHTML = `<b>${w('acc')}</b><p class="note">${w('accWhy')}</p>
-      <div class="accf">
-        ${up ? `<input type="text" id="a-name" autocomplete="name" placeholder="${w('yourName')}">` : ''}
+    const tabs = `<div class="seg acctabs"><button type="button" data-acc="how-email" aria-pressed="${how === 'email'}">${w('byEmail')}</button><button type="button" data-acc="how-phone" aria-pressed="${how === 'phone'}">${w('byPhone')}</button></div>`;
+    let body;
+    if (how === 'phone') {
+      body = step && step.kind === 'in'
+        ? `<p class="note">${w('codeSent', { p: `<span dir="ltr">${esc(step.phone)}</span>` })}</p>
+          <input type="text" id="a-sms" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="${w('code6')}">
+          <button class="btn wide" type="button" data-acc="ph-confirm">${w('confirm')}</button>
+          <div class="acclinks"><button type="button" class="link" data-acc="ph-reset">${w('resend')}</button></div>`
+        : `${forgot ? `<p class="note">${w('viaPhoneNote')}</p>` : `<input type="text" id="a-name" autocomplete="name" placeholder="${w('nameFirst')}">`}
+          <input type="tel" id="a-ph" autocomplete="tel" inputmode="tel" dir="ltr" placeholder="${w('phone')} · ${w('phoneHint')}">
+          <button class="btn wide" type="button" data-acc="ph-send">${w('sendCode')}</button>`;
+    } else {
+      body = `${up ? `<input type="text" id="a-name" autocomplete="name" placeholder="${w('yourName')}">` : ''}
         <input type="email" id="a-email" autocomplete="email" inputmode="email" dir="ltr" placeholder="${w('email')}">
-        <input type="password" id="a-pass" autocomplete="${up ? 'new-password' : 'current-password'}" dir="ltr" placeholder="${w('pass')}">
-        <button class="btn wide" type="button" data-acc="${up ? 'signup' : 'login'}">${w(up ? 'signup' : 'login')}</button>
-        <button class="btn alt wide" type="button" data-acc="google">${w('google')}</button>
+        ${forgot ? `<p class="note">${w('forgotHow')}</p>
+          <button class="btn wide" type="button" data-acc="forgot">${w('viaEmail')}</button>
+          <button class="btn alt wide" type="button" data-acc="how-phone">${w('viaPhone')}</button>`
+        : `<input type="password" id="a-pass" autocomplete="${up ? 'new-password' : 'current-password'}" dir="ltr" placeholder="${w('pass')}">
+          <button class="btn wide" type="button" data-acc="${up ? 'signup' : 'login'}">${w(up ? 'signup' : 'login')}</button>`}
         <div class="acclinks"><button type="button" class="link" data-acc="mode">${w(up ? 'haveAcc' : 'noAcc')}</button>
-        ${up ? '' : `<button type="button" class="link" data-acc="forgot">${w('forgot')}</button>`}</div>
+        ${up ? '' : `<button type="button" class="link" data-acc="forgot-open">${w('forgot')}</button>`}</div>`;
+    }
+    c.innerHTML = `<b>${w('acc')}</b><p class="note">${w('accWhy')}</p>${tabs}
+      <div class="accf">${body}
+        ${step ? '' : `<button class="btn alt wide" type="button" data-acc="google">${w('google')}</button>`}
       </div>`;
+    restore(c, keep);
     return;
   }
   const h = homeDoc || {};
   const names = h.names || {};
   const mem = (h.members || []).map((id) => `<li>${esc(names[id] || '—')} ${id === user.uid ? w('you') : ''}${id === h.owner ? ` <small>· ${w('owner')}</small>` : ''}</li>`).join('');
   c.innerHTML = `<b>${w('acc')}</b>
-    <p class="note">${w('hello', { n: esc(user.displayName || user.email || '') })}<br>${navigator.onLine ? w('synced') : w('offline')}</p>
+    <p class="note">${w('hello', { n: esc(nameOf(user)) })}<br>${navigator.onLine ? w('synced') : w('offline')}</p>
     ${h.code ? `<div class="famcode"><span>${w('famCode')}</span><b dir="ltr">${esc(h.code)}</b></div>
     <p class="note">${w('famHint')}</p>
     <button class="btn alt wide" type="button" data-acc="share">${navigator.share ? w('share') : w('copied')}</button>` : ''}
@@ -136,8 +239,17 @@ function render() {
       <p class="note">${w('joinHint')}</p>
       <div class="inl"><input type="text" id="a-code" dir="ltr" autocapitalize="characters" maxlength="8" placeholder="ABC123"><button class="btn" type="button" data-acc="join">${w('joinBtn')}</button></div>
     </details>
+    ${user.phoneNumber ? `<p class="note" style="margin-top:12px">${w('yourPhone', { p: `<span dir="ltr">${esc(user.phoneNumber)}</span>` })}</p>`
+      : `<details class="phonebox"><summary>${w('addPhone')}</summary><p class="note">${w('addPhoneWhy')}</p>
+      ${step && step.kind === 'link'
+        ? `<p class="note">${w('codeSent', { p: `<span dir="ltr">${esc(step.phone)}</span>` })}</p>
+          <div class="inl"><input type="text" id="a-sms2" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="${w('code6')}"><button class="btn" type="button" data-acc="ln-confirm">${w('confirm')}</button></div>
+          <div class="acclinks"><button type="button" class="link" data-acc="ph-reset">${w('resend')}</button></div>`
+        : `<div class="inl"><input type="tel" id="a-ph2" autocomplete="tel" inputmode="tel" dir="ltr" placeholder="${w('phoneHint')}"><button class="btn" type="button" data-acc="ln-send">${w('sendCode')}</button></div>`}
+      </details>`}
     ${h.owner && h.owner !== user.uid ? `<button class="btn alt wide" type="button" data-acc="leave" style="margin-top:10px">${w('leave')}</button>` : ''}
     <button class="btn alt wide" type="button" data-acc="out" style="margin-top:10px">${w('out')}</button>`;
+  restore(c, keep);
 }
 
 /* ---------- local <-> cloud ---------- */
@@ -229,7 +341,7 @@ const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) 
 async function makeHome() {
   const ref = doc(collection(db, 'homes'));
   const code = newCode();
-  await setDoc(ref, { owner: user.uid, members: [user.uid], names: { [user.uid]: user.displayName || user.email || '' }, code, prefs: sharedPrefs(), created: Date.now() });
+  await setDoc(ref, { owner: user.uid, members: [user.uid], names: { [user.uid]: nameOf(user) }, code, prefs: sharedPrefs(), created: Date.now() });
   await setDoc(doc(db, 'invites', code), { home: ref.id });
   return ref.id;
 }
@@ -237,6 +349,7 @@ async function makeHome() {
 async function start(u) {
   user = u;
   if (!u) {
+    step = null; forgot = false; mode = 'in';
     stop(); home = null; homeDoc = null;
     if (M.S.cloud) { // signed out: this phone no longer shows the family's data
       COLLS.forEach((c) => (M.S[c] = []));
@@ -255,7 +368,7 @@ async function start(u) {
     }
     if (!home) {
       home = await makeHome();
-      await setDoc(doc(db, 'users', u.uid), { home, name: u.displayName || '', email: u.email || '' }, { merge: true });
+      await setDoc(doc(db, 'users', u.uid), { home, name: u.displayName || '', email: u.email || '', phone: u.phoneNumber || '' }, { merge: true });
     }
     // the first time this phone signs in, its products go up to the account
     if (M.S.cloud !== home) { if (!M.S.cloud) M.S.mergeTo = home; else { COLLS.forEach((c) => (M.S[c] = [])); } M.S.cloud = home; M.saveLocal(); }
@@ -274,7 +387,7 @@ async function join(code) {
   M.ask(w('joinQ'), async () => {
     try {
       busy = true; render();
-      await updateDoc(doc(db, 'homes', h), { members: arrayUnion(user.uid), [`names.${user.uid}`]: user.displayName || user.email || '', joinCode: code });
+      await updateDoc(doc(db, 'homes', h), { members: arrayUnion(user.uid), [`names.${user.uid}`]: nameOf(user), joinCode: code });
       await setDoc(doc(db, 'users', user.uid), { home: h }, { merge: true });
       stop();
       home = h; M.S.mergeTo = h; M.S.cloud = h; M.saveLocal();
@@ -305,7 +418,7 @@ const fridgeFromText = (txt) => {
 };
 const fridgeCfg = () => ({ min: M.S.prefs.min, max: M.S.prefs.max, auto: M.S.prefs.auto });
 const fridgeOnline = () => !!(fridge && fridge.at && Date.now() - fridge.at < 180000);
-const me = () => (user && (user.displayName || user.email)) || '';
+const me = () => (user && nameOf(user)) || '';
 
 function watchFridge() {
   const f = (homeDoc && homeDoc.fridge) || null;
@@ -431,7 +544,14 @@ document.addEventListener('click', async (e) => {
   const em = $('#a-email')?.value.trim(), pw = $('#a-pass')?.value;
   try {
     if (a.startsWith('fr')) return await fridgeAction(a, b);
-    if (a === 'mode') { mode = mode === 'up' ? 'in' : 'up'; render(); }
+    if (a === 'mode') { mode = mode === 'up' ? 'in' : 'up'; forgot = false; render(); }
+    else if (a === 'how-email' || a === 'how-phone') { how = a.slice(4); if (a === 'how-email') forgot = false; render(); }
+    else if (a === 'forgot-open') { forgot = !forgot; render(); }
+    else if (a === 'ph-send') await sendCode('in', $('#a-ph')?.value);
+    else if (a === 'ln-send') await sendCode('link', $('#a-ph2')?.value);
+    else if (a === 'ph-confirm') await confirmCode($('#a-sms')?.value);
+    else if (a === 'ln-confirm') await confirmCode($('#a-sms2')?.value);
+    else if (a === 'ph-reset') { step = null; resetVerifier(); render(); }
     else if (a === 'login') {
       if (!em || !pw) return M.toast(w('needEP'));
       await signInWithEmailAndPassword(auth, em, pw); M.toast(w('welcome'));
@@ -439,9 +559,10 @@ document.addEventListener('click', async (e) => {
       const nm = $('#a-name')?.value.trim();
       if (!nm) return M.toast(w('needName'));
       if (!em || !pw) return M.toast(w('needEP'));
-      busy = true; render();
+      manual = true; busy = true; render();
       const cr = await createUserWithEmailAndPassword(auth, em, pw);
       await updateProfile(cr.user, { displayName: nm });
+      manual = false;
       await start(cr.user); M.toast(w('welcome'));
     } else if (a === 'google') {
       await signInWithPopup(auth, new GoogleAuthProvider()); M.toast(w('welcome'));
@@ -456,7 +577,7 @@ document.addEventListener('click', async (e) => {
       else { await navigator.clipboard?.writeText(c); M.toast(c); }
     } else if (a === 'join') await join($('#a-code').value);
     else if (a === 'leave') await leave();
-  } catch (err) { console.warn(a, err); if (busy) { busy = false; render(); } M.toast(errMsg(err)); }
+  } catch (err) { console.warn(a, err); manual = false; if (busy) { busy = false; render(); } M.toast(errMsg(err)); if (!user && auth?.currentUser) start(auth.currentUser); }
 });
 
 M.onSave = push;
@@ -473,13 +594,13 @@ if (CONFIG) {
   auth.languageCode = M.lang();
   db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
   // for testing on a computer only (never set in the real config)
-  if (CONFIG.emulator) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8080); }
+  if (CONFIG.emulator) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8080); auth.settings.appVerificationDisabledForTesting = true; }
   let firstAuth = true;
   onAuthStateChanged(auth, (u) => {
     // sign-up runs start() itself after setting the name
     if (u && user && u.uid === user.uid && !firstAuth) return;
     firstAuth = false;
-    if (u && !u.displayName && mode === 'up' && busy) return;
+    if (u && manual) return;   // sign-up / phone code finish the start themselves (after the name is set)
     start(u);
   });
 }
