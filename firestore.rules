@@ -1,0 +1,44 @@
+rules_version = '2';
+// m.Ph security rules. Paste into Firebase console > Firestore Database > Rules, then Publish.
+// Each family ("home") sees only its own fridge. Anyone can join a family only with its 6-letter code.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember(h) {
+      return signedIn() && request.auth.uid in get(/databases/$(db)/documents/homes/$(h)).data.members;
+    }
+
+    // each person's own profile: which family they are in
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // family code -> family id (can be looked up one at a time, never listed)
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && isMember(request.resource.data.home);
+      allow delete: if signedIn() && isMember(resource.data.home);
+    }
+
+    match /homes/{h} {
+      allow get: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid];
+      allow update: if signedIn() && (
+        // family members can change settings; the owner stays the same
+        (request.auth.uid in resource.data.members && request.resource.data.owner == resource.data.owner)
+        // someone with the right code can add only themselves
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names', 'joinCode'])
+            && request.resource.data.joinCode == resource.data.code
+            && request.resource.data.members == resource.data.members.concat([request.auth.uid]))
+      );
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      // the fridge's lists: products, history, medicine times, saved products, fridge log
+      match /{list}/{id} {
+        allow read, write: if list in ['items', 'hist', 'rems', 'lib', 'log'] && isMember(h);
+      }
+    }
+  }
+}
