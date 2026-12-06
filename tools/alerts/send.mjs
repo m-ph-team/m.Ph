@@ -4,16 +4,17 @@
 //
 // Secrets (GitHub > Settings > Secrets and variables > Actions):
 //   FIREBASE_SA    the Firebase service account key (JSON)
-//   VAPID_PRIVATE  private key for phone notifications (the public key is in APP/sync.js)
 //   MAIL_USER      the Gmail address that sends the emails
 //   MAIL_PASS      a Gmail "app password" for that address
-// Without a secret, that part only prints what it would send (dry run).
+// Phone notifications need no extra secret: their key pair is derived from FIREBASE_SA, and the
+// public half is written to each family's home doc (field vapid) for the app to subscribe with.
+// Without the mail secrets, emails are only printed (dry run).
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import * as webpush from 'web-push';
+import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 
-const VAPID_PUBLIC = 'BDjsdUTuviDPXpa8LXeZTiIglkHb8S1CvNpcmIBRplDY0AvwVzQNQd4w0-KDAkrywllMjgLZxV7uWSpqbVnG_9w';
 const APP_URL = 'https://m-ph-team.github.io/m.Ph/APP/';
 const env = process.env;
 const NOW = env.MPH_NOW ? new Date(env.MPH_NOW) : new Date();
@@ -24,8 +25,22 @@ else if (env.FIREBASE_SA) initializeApp({ credential: cert(JSON.parse(env.FIREBA
 else { console.log('No FIREBASE_SA secret yet: nothing to check.'); process.exit(0); }
 const db = getFirestore();
 
-const pushOn = !!env.VAPID_PRIVATE;
-if (pushOn) webpush.setVapidDetails('mailto:' + (env.MAIL_USER || 'alerts@example.com'), VAPID_PUBLIC, env.VAPID_PRIVATE);
+// a fixed P-256 key pair for Web Push, derived from the service account's private key (so no extra secret)
+function vapidKeys() {
+  const src = env.VAPID_PRIVATE ? null : env.FIREBASE_SA ? JSON.parse(env.FIREBASE_SA).private_key : 'emulator';
+  let priv;
+  if (env.VAPID_PRIVATE) priv = Buffer.from(env.VAPID_PRIVATE, 'base64url');
+  else {
+    const n = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+    const seed = BigInt('0x' + crypto.createHash('sha256').update('mph-vapid|' + src).digest('hex'));
+    priv = Buffer.from(((seed % (n - 1n)) + 1n).toString(16).padStart(64, '0'), 'hex');
+  }
+  const ec = crypto.createECDH('prime256v1'); ec.setPrivateKey(priv);
+  return { pub: ec.getPublicKey().toString('base64url'), priv: priv.toString('base64url') };
+}
+const VAPID = vapidKeys();
+const pushOn = true;
+webpush.setVapidDetails('mailto:' + (env.MAIL_USER || 'alerts@m-ph-team.github.io'), VAPID.pub, VAPID.priv);
 const mailer = env.MAIL_USER && env.MAIL_PASS
   ? nodemailer.createTransport({ host: env.MAIL_HOST || 'smtp.gmail.com', port: 465, secure: true, auth: { user: env.MAIL_USER, pass: env.MAIL_PASS } })
   : null;
@@ -130,7 +145,7 @@ async function sendPush(uref, user, title, body) {
     try { await webpush.sendNotification(s, JSON.stringify({ title, body, url: APP_URL }), { TTL: 3600, urgency: 'high' }); }
     catch (e) {
       console.log('  push failed', e.statusCode || e.message);
-      if (e.statusCode === 404 || e.statusCode === 410) await uref.update({ push: FieldValue.arrayRemove(s) });
+      if (e.statusCode === 404 || e.statusCode === 410 || e.statusCode === 403) await uref.update({ push: FieldValue.arrayRemove(s) });
     }
   }
 }
@@ -159,6 +174,7 @@ let sentCount = 0;
 const homes = await db.collection('homes').get();
 for (const hs of homes.docs) {
   const h = hs.data();
+  if (h.vapid !== VAPID.pub) await hs.ref.update({ vapid: VAPID.pub }); // the app subscribes with this key
   const members = Array.isArray(h.members) ? h.members : [];
   if (!members.length) continue;
   let due;

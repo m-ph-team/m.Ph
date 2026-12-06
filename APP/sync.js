@@ -37,7 +37,7 @@ const W = {
     alTest: 'أرسل لي تنبيه تجربة', alTestSent: 'بيوصلك تنبيه تجربة خلال دقايق ✓', alDone: 'تم ✓',
     alBlocked: 'الإشعارات مقفلة لهذا التطبيق. فعّلها من إعدادات الجوال أو المتصفح.',
     alIos: 'على الآيفون: أضف التطبيق للشاشة الرئيسية أول (زر المشاركة ← «إضافة إلى الشاشة الرئيسية»)، وافتحه من هناك، وبعدها شغّل الإشعارات.',
-    alNoSupport: 'هذا المتصفح ما يدعم الإشعارات. جرّب كروم أو سفاري.', needMail: 'اكتب الإيميل',
+    alSoon: 'التنبيهات تتجهّز، جرّب بعد كم دقيقة', alNoSupport: 'هذا المتصفح ما يدعم الإشعارات. جرّب كروم أو سفاري.', needMail: 'اكتب الإيميل',
     fr: 'الثلاجة الذكية', frSignIn: 'سجّل دخول أول، وبعدين نربط الثلاجة بعائلتك.',
     frHow: 'امسح الملصق المربع اللي على الثلاجة بكاميرا الجوال، أو اكتب الرمز المكتوب تحته.',
     frScan: 'امسح ملصق الثلاجة', frLink: 'اربط', frCode: 'رمز الثلاجة',
@@ -79,7 +79,7 @@ const W = {
     alTest: 'Send me a test alert', alTestSent: 'A test alert will arrive within a few minutes ✓', alDone: 'Done ✓',
     alBlocked: 'Notifications are blocked for this app. Turn them on in the phone or browser settings.',
     alIos: 'On iPhone: first add the app to your Home Screen (Share button → “Add to Home Screen”), open it from there, then turn on notifications.',
-    alNoSupport: "This browser doesn't support notifications. Try Chrome or Safari.", needMail: 'Enter the email',
+    alSoon: 'Alerts are getting ready, try again in a few minutes', alNoSupport: "This browser doesn't support notifications. Try Chrome or Safari.", needMail: 'Enter the email',
     fr: 'Smart fridge', frSignIn: 'Sign in first, then link the fridge to your family.',
     frHow: 'Scan the QR sticker on the fridge with your phone camera, or type the code printed under it.',
     frScan: 'Scan the fridge sticker', frLink: 'Link', frCode: 'Fridge code',
@@ -484,7 +484,6 @@ document.addEventListener('click', async (e) => {
 
 M.onSave = push;
 /* ---------- alerts: phone notifications (Web Push) + email, sent by tools/alerts/send.mjs ---------- */
-const VAPID_PUBLIC = 'BDjsdUTuviDPXpa8LXeZTiIglkHb8S1CvNpcmIBRplDY0AvwVzQNQd4w0-KDAkrywllMjgLZxV7uWSpqbVnG_9w';
 let meDoc = null, meUnsub = null, myEndpoint = null;
 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -527,10 +526,15 @@ function renderAlerts() {
 async function alertAction(a) {
   const ref = doc(db, 'users', user.uid);
   if (a === 'al-push-on') {
+    if (!homeDoc?.vapid) return M.toast(w('alSoon'));
     const p = await Notification.requestPermission();
     if (p !== 'granted') return M.toast(w('alBlocked'));
     const reg = await swReady();
-    const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) }));
+    let sub = await reg.pushManager.getSubscription();
+    const key = b64u(homeDoc.vapid);
+    const same = (k) => k && new Uint8Array(k).every((x, i) => x === key[i]) && k.byteLength === key.length;
+    if (sub && !same(sub.options && sub.options.applicationServerKey)) { await sub.unsubscribe().catch(() => {}); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     myEndpoint = sub.endpoint;
     const j = JSON.parse(JSON.stringify(sub));
     await setDoc(ref, { push: arrayUnion({ endpoint: j.endpoint, keys: j.keys }), lang: M.lang() }, { merge: true });
