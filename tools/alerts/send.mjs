@@ -143,7 +143,7 @@ async function sendPush(uref, user, title, body) {
   if (!subs.length) console.log('  no phone has notifications turned on for this person');
   for (const s of subs) {
     if (!pushOn) { console.log('  [dry] push', s.endpoint?.slice(0, 40), title, body); continue; }
-    try { const r = await webpush.sendNotification(s, JSON.stringify({ title, body, url: APP_URL }), { TTL: 3600, urgency: 'high' }); console.log('  push sent to', new URL(s.endpoint).host, r.statusCode); }
+    try { const r = await webpush.sendNotification(s, JSON.stringify({ title, body, url: APP_URL }), { TTL: 3600, urgency: 'high' }); console.log('  push sent to', new URL(s.endpoint).host, 'phone code', s.endpoint.slice(-6), r.statusCode); }
     catch (e) {
       console.log('  push failed', e.statusCode || e.message);
       if (e.statusCode === 404 || e.statusCode === 410 || e.statusCode === 403) await uref.update({ push: FieldValue.arrayRemove(s) });
