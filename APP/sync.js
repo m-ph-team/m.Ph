@@ -37,7 +37,7 @@ const W = {
     alWhy: 'توصلك تنبيهات لما دواء يقرّب ينتهي، أو حرارة الثلاجة تطلع عن النطاق، أو يجي وقت الدواء. حتى والتطبيق مسكّر.',
     alPushOn: 'شغّل الإشعارات على هذا الجوال', alPushOff: 'وقّف الإشعارات على هذا الجوال', alPushIs: '✓ الإشعارات شغالة على هذا الجوال',
     alMail: 'التنبيهات على الإيميل', alMailOn: 'شغّل', alMailOff: 'وقّف', alMailIs: '✓ التنبيهات توصل على {m}',
-    alTest: 'أرسل لي تنبيه تجربة', alTestSent: 'بيوصلك تنبيه تجربة خلال دقايق ✓', alDone: 'تم ✓',
+    alTest: 'أرسل لي تنبيه تجربة', alLocal: 'هذا تنبيه من الجوال نفسه ✓ (تنبيه السيرفر بيوصل بعده)', alCode: 'رمز هذا الجوال: {c}', alNoShow: 'الآيفون رفض يعرض الإشعار: {e}', alTestSent: 'بيوصلك تنبيه تجربة خلال دقايق ✓', alDone: 'تم ✓',
     alBlocked: 'الإشعارات مقفلة لهذا التطبيق. فعّلها من إعدادات الجوال أو المتصفح.',
     alIos: 'على الآيفون: أضف التطبيق للشاشة الرئيسية أول بالخطوات اللي فوق، وافتحه من أيقونته، وبعدها شغّل الإشعارات.',
     alSoon: 'التنبيهات تتجهّز، جرّب بعد كم دقيقة', alNoSupport: 'هذا المتصفح ما يدعم الإشعارات. جرّب كروم أو سفاري.', needMail: 'اكتب الإيميل',
@@ -82,7 +82,7 @@ const W = {
     alWhy: 'Get alerts when a medicine is about to expire, the fridge temperature goes out of range, or it is medicine time. Even when the app is closed.',
     alPushOn: 'Turn on notifications on this phone', alPushOff: 'Turn off notifications on this phone', alPushIs: '✓ Notifications are on for this phone',
     alMail: 'Email alerts', alMailOn: 'Turn on', alMailOff: 'Turn off', alMailIs: '✓ Alerts go to {m}',
-    alTest: 'Send me a test alert', alTestSent: 'A test alert will arrive within a few minutes ✓', alDone: 'Done ✓',
+    alTest: 'Send me a test alert', alLocal: 'This alert comes from the phone itself ✓ (the server one follows)', alCode: 'This phone\'s code: {c}', alNoShow: 'The phone refused to show the notification: {e}', alTestSent: 'A test alert will arrive within a few minutes ✓', alDone: 'Done ✓',
     alBlocked: 'Notifications are blocked for this app. Turn them on in the phone or browser settings.',
     alIos: 'On iPhone: first add the app to your Home Screen with the steps above, open it from its icon, then turn on notifications.',
     alSoon: 'Alerts are getting ready, try again in a few minutes', alNoSupport: "This browser doesn't support notifications. Try Chrome or Safari.", needMail: 'Enter the email',
@@ -553,7 +553,7 @@ function renderAlerts() {
   const mail = me.mail || '';
   let pushPart;
   if (!pushSupported) pushPart = `<p class="note">${isIos && !standalone ? w('alIos') : w('alNoSupport')}</p>`;
-  else if (pushOn) pushPart = `<p class="note"><b>${w('alPushIs')}</b></p><button class="btn alt wide" type="button" data-acc="al-push-off">${w('alPushOff')}</button>`;
+  else if (pushOn) pushPart = `<p class="note"><b>${w('alPushIs')}</b></p><p class="note" dir="ltr" style="opacity:.7">${w('alCode', { c: myEndpoint.slice(-6) })}</p><button class="btn alt wide" type="button" data-acc="al-push-off">${w('alPushOff')}</button>`;
   else pushPart = `${isIos && !standalone ? `<p class="note">${w('alIos')}</p>` : ''}<button class="btn wide" type="button" data-acc="al-push-on">${w('alPushOn')}</button>`;
   c.innerHTML = `<b>${w('al')}</b><p class="note">${w('alWhy')}</p>
     <div class="accf">${pushPart}</div>
@@ -592,7 +592,14 @@ async function alertAction(a) {
     if (!m || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return M.toast(w('needMail'));
     await setDoc(ref, { mail: m, lang: M.lang() }, { merge: true }); M.toast(w('alDone'));
   } else if (a === 'al-mail-off') await setDoc(ref, { mail: '' }, { merge: true });
-  else if (a === 'al-test') { await setDoc(ref, { test: Date.now(), lang: M.lang() }, { merge: true }); M.toast(w('alTestSent')); }
+  else if (a === 'al-test') {
+    await setDoc(ref, { test: Date.now(), lang: M.lang() }, { merge: true }); M.toast(w('alTestSent'));
+    // show one notification from the phone itself right away, so we know the phone can display them at all
+    if (pushSupported && Notification.permission === 'granted') {
+      try { const reg = await swReady(); await reg.showNotification(w('al'), { body: w('alLocal'), icon: './icons/icon-192.png', tag: 'mph-local' }); }
+      catch (err) { M.toast(w('alNoShow', { e: err.message || err })); }
+    }
+  }
 }
 
 M.onLang = render;
