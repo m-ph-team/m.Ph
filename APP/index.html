@@ -656,7 +656,12 @@ function setGuide(os){
 }
 setGuide(isIos||!/android/i.test(navigator.userAgent)?'ios':'and');
 $('#gdone').hidden=!inApp;
-function renderAll(){renderHome();renderStock();renderAlerts();renderPrefs();renderMeds();setFormTitle()}
+/* only two categories: anything saved under another one (the short-lived «Creams») goes back to Medicines or Skincare */
+function fixCats(){
+  [S.items,S.lib,S.hist].forEach(a=>a.forEach(x=>{if(x.cat==='med'||x.cat==='skin')return;
+    nm('');const c=NM.get(String(x.name||'').trim().toLowerCase());x.cat=c&&c.cat==='med'?'med':'skin'}));
+}
+function renderAll(){fixCats();renderHome();renderStock();renderAlerts();renderPrefs();renderMeds();setFormTitle()}
 function applyLang(){
   const r=document.documentElement;r.lang=L();r.dir=L()==='ar'?'rtl':'ltr';
   $$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
