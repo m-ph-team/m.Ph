@@ -28,7 +28,6 @@
 #include <ArduinoJson.h>
 #include <Preferences.h>
 #include <SPI.h>
-#include <MFRC522.h>
 #include <time.h>
 #include <sys/time.h>
 #include "config.h"
@@ -40,6 +39,9 @@
 #endif
 #ifndef SENSOR_TYPE
 #define SENSOR_TYPE 22
+#endif
+#if RFID_INSTALLED
+#include <MFRC522.h>
 #endif
 #if SENSOR_TYPE == 18
 #include <OneWire.h>
@@ -75,7 +77,9 @@ DallasTemperature ds(&oneWire);
 #else
 DHT dht(DHT_PIN, SENSOR_TYPE == 11 ? DHT11 : DHT22);
 #endif
+#if RFID_INSTALLED
 MFRC522 rfid(RFID_SS, RFID_RST);
+#endif
 Preferences nvs;
 WiFiClientSecure fsTls, idTls;   // one connection for the database (kept open), one for sign-in
 HTTPClient fsHttp, idHttp;
@@ -288,7 +292,7 @@ void poll() {
 
 // ---------- RFID ----------
 void checkCard() {
-  if (!RFID_INSTALLED) return;
+#if RFID_INSTALLED
   if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
   String uid;
   for (byte i = 0; i < rfid.uid.size; i++) { char b[3]; snprintf(b, sizeof b, "%02X", rfid.uid.uidByte[i]); uid += b; }
@@ -318,6 +322,7 @@ void checkCard() {
     for (int i = 0; i < 6; i++) { led(i % 2); delay(80); }
     if (millis() - lastBadLog > 30000) { lastBadLog = millis(); logEvent("evCardBad", "n", tag); }
   }
+#endif
 }
 
 // ---------- temperature ----------
@@ -362,7 +367,9 @@ void setup() {
 #else
   dht.begin();
 #endif
-  if (RFID_INSTALLED) { SPI.begin(); rfid.PCD_Init(); }
+#if RFID_INSTALLED
+  SPI.begin(); rfid.PCD_Init();
+#endif
   fsTls.setInsecure();   // HTTPS without checking the certificate (keeps it simple on the ESP32)
   idTls.setInsecure();
   fsHttp.setReuse(true);
