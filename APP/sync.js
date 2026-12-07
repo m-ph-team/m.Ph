@@ -39,7 +39,7 @@ const W = {
     alMail: 'التنبيهات على الإيميل', alMailOn: 'شغّل', alMailOff: 'وقّف', alMailIs: '✓ التنبيهات توصل على {m}',
     alTest: 'أرسل لي تنبيه تجربة', alTestSent: 'بيوصلك تنبيه تجربة خلال دقايق ✓', alDone: 'تم ✓',
     alBlocked: 'الإشعارات مقفلة لهذا التطبيق. فعّلها من إعدادات الجوال أو المتصفح.',
-    alIos: 'على الآيفون: أضف التطبيق للشاشة الرئيسية أول (زر المشاركة ← «إضافة إلى الشاشة الرئيسية»)، وافتحه من هناك، وبعدها شغّل الإشعارات.',
+    alIos: 'على الآيفون: أضف التطبيق للشاشة الرئيسية أول بالخطوات اللي فوق، وافتحه من أيقونته، وبعدها شغّل الإشعارات.',
     alSoon: 'التنبيهات تتجهّز، جرّب بعد كم دقيقة', alNoSupport: 'هذا المتصفح ما يدعم الإشعارات. جرّب كروم أو سفاري.', needMail: 'اكتب الإيميل',
     fr: 'الثلاجة الذكية', frSignIn: 'سجّل دخول أول، وبعدين نربط الثلاجة بعائلتك.',
     frHow: 'امسح الملصق المربع اللي على الثلاجة بكاميرا الجوال، أو اكتب الرمز المكتوب تحته.',
@@ -84,7 +84,7 @@ const W = {
     alMail: 'Email alerts', alMailOn: 'Turn on', alMailOff: 'Turn off', alMailIs: '✓ Alerts go to {m}',
     alTest: 'Send me a test alert', alTestSent: 'A test alert will arrive within a few minutes ✓', alDone: 'Done ✓',
     alBlocked: 'Notifications are blocked for this app. Turn them on in the phone or browser settings.',
-    alIos: 'On iPhone: first add the app to your Home Screen (Share button → “Add to Home Screen”), open it from there, then turn on notifications.',
+    alIos: 'On iPhone: first add the app to your Home Screen with the steps above, open it from its icon, then turn on notifications.',
     alSoon: 'Alerts are getting ready, try again in a few minutes', alNoSupport: "This browser doesn't support notifications. Try Chrome or Safari.", needMail: 'Enter the email',
     fr: 'Smart fridge', frSignIn: 'Sign in first, then link the fridge to your family.',
     frHow: 'Scan the QR sticker on the fridge with your phone camera, or type the code printed under it.',
@@ -122,7 +122,7 @@ function card() {
   if (!c) {
     c = document.createElement('div');
     c.className = 'card'; c.id = 'acct';
-    $('#scr-prefs h1').after(c);
+    $('#sub-fam .subbody').append(c);
   }
   return c;
 }
@@ -388,7 +388,7 @@ async function linkFridge(id) {
   id = fridgeFromText(id);
   if (!id) return M.toast(w('frNotFound'));
   if (!CONFIG) return;
-  if (!user || !home || !homeDoc) { localStorage.setItem(PEND, id); location.hash = 'prefs'; M.toast(w('frSignIn')); return; }
+  if (!user || !home || !homeDoc) { localStorage.setItem(PEND, id); location.hash = 'prefs/fr'; M.toast(w('frSignIn')); return; }
   localStorage.removeItem(PEND);
   let s;
   try { s = await getDoc(doc(db, 'fridges', id)); } catch (e) { return M.toast(e?.code === 'permission-denied' ? w('frTaken') : errMsg(e)); }
@@ -399,7 +399,7 @@ async function linkFridge(id) {
     return M.toast(w('frAlready'));
   }
   if (d.home) return M.toast(w('frTaken'));
-  location.hash = 'prefs';
+  location.hash = 'prefs/fr';
   M.ask(w('frLinkQ', { id }), async () => {
     try {
       await updateDoc(doc(db, 'fridges', id), { home, cfg: fridgeCfg() });
@@ -423,7 +423,7 @@ function fridgeCard() {
   if (!c) {
     c = document.createElement('div');
     c.className = 'card'; c.id = 'frcard';
-    card().after(c);
+    $('#sub-fr .subbody').prepend(c);
   }
   return c;
 }
@@ -480,7 +480,7 @@ async function fridgeAction(a, b) {
   const id = fridgeFromText(location.search);
   if (id) {
     localStorage.setItem(PEND, id);
-    history.replaceState(null, '', location.pathname + '#prefs');
+    history.replaceState(null, '', location.pathname + '#prefs/fr');
     dispatchEvent(new HashChangeEvent('hashchange'));
   }
 }
@@ -537,7 +537,7 @@ function watchMe() {
 }
 function alertCard() {
   let c = $('#alcard');
-  if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'alcard'; card().after(c); }
+  if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'alcard'; $('#sub-al .subbody').append(c); }
   return c;
 }
 function renderAlerts() {
