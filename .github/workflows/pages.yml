@@ -22,9 +22,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # The site keeps the same layout as the repository: the app lives at /m.Ph/APP/
+      # (the address phones saved on their Home Screen, the fridge sticker and the alerts use),
+      # and /m.Ph/ only forwards to it (root index.html).
+      - name: Put the site together
+        run: |
+          mkdir -p _site
+          cp -r APP _site/APP
+          cp index.html _site/index.html
+          touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: APP
+          path: _site
 
   # 2) Publish it (a separate job, as GitHub recommends)
   deploy:
