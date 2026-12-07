@@ -17,7 +17,7 @@ P=[
 ('brufen-syrup','Brufen Syrup','بروفين شراب','med','syrup','#7a1f5c','Syrup','ibuprofen ايبوبروفين اطفال'),
 ('nurofen-kids','Nurofen for Children','نيوروفين للأطفال','med','syrup','#c8102e','Kids','ibuprofen ايبوبروفين'),
 ('voltaren-50','Voltaren 50mg','فولتارين ٥٠','med','box','#00857c','50mg','diclofenac ديكلوفيناك'),
-('voltaren-gel','Voltaren Emulgel','فولتارين جل','med','tube','#00857c','Emulgel','diclofenac ديكلوفيناك مرهم'),
+('voltaren-gel','Voltaren Emulgel','فولتارين جل','cream','tube','#00857c','Emulgel','diclofenac ديكلوفيناك مرهم'),
 ('augmentin-1g','Augmentin 1g','أوجمنتين ١ جم','med','box','#5b2c83','1g','amoxicillin clavulanate اموكسيسيلين مضاد حيوي'),
 ('augmentin-syrup','Augmentin Suspension','أوجمنتين شراب','med','syrup','#5b2c83','Suspension','amoxicillin اموكسيسيلين مضاد حيوي ثلاجة'),
 ('amoxil-syrup','Amoxil Syrup','أموكسيل شراب','med','syrup','#2e7d32','Syrup','amoxicillin اموكسيسيلين مضاد حيوي'),
@@ -34,7 +34,7 @@ P=[
 ('ventolin','Ventolin Inhaler','فنتولين بخاخ','med','inhaler','#00a0df','100mcg','salbutamol سالبوتامول ربو'),
 ('otrivin','Otrivin Nasal Spray','أوتريفين بخاخ أنف','med','spray','#0089cf','0.1%','xylometazoline زيلوميتازولين انف'),
 ('strepsils','Strepsils','ستربسلز','med','box','#e2001a','Lozenges','حلق'),
-('vicks','Vicks VapoRub','فيكس','med','jar','#005a2b','VapoRub','زكام'),
+('vicks','Vicks VapoRub','فيكس','cream','jar','#005a2b','VapoRub','زكام'),
 ('glucophage-500','Glucophage 500mg','جلوكوفاج ٥٠٠','med','box','#6e2c8c','500mg','metformin ميتفورمين سكر'),
 ('lantus','Lantus SoloStar','لانتوس سولوستار','med','pen','#6a1b9a','SoloStar','insulin glargine انسولين سكر ثلاجة'),
 ('novorapid','Humalog KwikPen','هيومالوج كويك بن','med','pen','#8a1538','KwikPen','insulin lispro novorapid انسولين نوفورابيد سكر ثلاجة'),
@@ -44,9 +44,9 @@ P=[
 ('aspocid','Jusprin 81mg','جسبرين ٨١','med','box','#e41f26','81mg','aspirin aspocid اسبرين اسبوسيد'),
 ('eltroxin','Eltroxin 50mcg','التروكسين ٥٠','med','box','#00539b','50mcg','levothyroxine ليفوثيروكسين غدة'),
 ('systane','Systane Eye Drops','سيستين قطرة عين','med','drops','#0067b1','Ultra','قطرة عين جفاف'),
-('fucidin','Fucidin Cream','فيوسيدين كريم','med','tube','#e4002b','Cream','fusidic acid فيوسيديك مرهم'),
-('bepanthen','Bepanthen Baby Ointment','بيبانثين مرهم أطفال','med','tube','#0a5ea8','Ointment','dexpanthenol مرهم حفاض'),
-('daktarin','Daktarin Cream','دكتارين كريم','med','tube','#e2231a','Cream','miconazole ميكونازول فطريات'),
+('fucidin','Fucidin Cream','فيوسيدين كريم','cream','tube','#e4002b','Cream','fusidic acid فيوسيديك مرهم'),
+('bepanthen','Bepanthen Baby Ointment','بيبانثين مرهم أطفال','cream','tube','#0a5ea8','Ointment','dexpanthenol مرهم حفاض'),
+('daktarin','Daktarin Cream','دكتارين كريم','cream','tube','#e2231a','Cream','miconazole ميكونازول فطريات'),
 ('betadine','Betadine Solution','بيتادين','med','syrup','#7b3f00','10%','povidone iodine مطهر'),
 ('prospan','Prospan Syrup','بروسبان شراب','med','syrup','#1b8a3a','Syrup','ivy leaf كحة سعال'),
 ('mucosolvan','Mucosolvan Syrup','ميوكوسولفان شراب','med','syrup','#0067a6','Syrup','ambroxol امبروكسول كحة بلغم'),
@@ -55,23 +55,23 @@ P=[
 ('omega3','Solgar Omega-3','سولجار أوميغا ٣','med','bottle','#f39c12','1000mg','omega fish oil اوميغا اوميجا زيت السمك'),
 ('lacteol','Enterogermina','إنتروجيرمينا','med','box','#0098d4','Probiotic','probiotic lacteol بروبيوتيك لاكتيول اسهال'),
 # ---- skincare (عناية بالبشرة) ----
-('cerave-cream','CeraVe Moisturizing Cream','سيرافي كريم مرطب','skin','jar','#0060a9','Moisturizing','سيرافي مرطب'),
+('cerave-cream','CeraVe Moisturizing Cream','سيرافي كريم مرطب','cream','jar','#0060a9','Moisturizing','سيرافي مرطب'),
 ('cerave-foaming','CeraVe Foaming Cleanser','سيرافي غسول رغوي','skin','pump','#0060a9','Foaming','غسول سيرافي'),
 ('cerave-hydrating','CeraVe Hydrating Cleanser','سيرافي غسول مرطب','skin','pump','#0060a9','Hydrating','غسول سيرافي'),
-('lrp-effaclar-duo','La Roche-Posay Effaclar Duo','لاروش بوزيه إيفاكلار ديو','skin','tube','#1b75bb','Effaclar Duo+','لاروش حبوب'),
+('lrp-effaclar-duo','La Roche-Posay Effaclar Duo','لاروش بوزيه إيفاكلار ديو','cream','tube','#1b75bb','Effaclar Duo+','لاروش حبوب'),
 ('lrp-anthelios','La Roche-Posay Anthelios SPF50','لاروش بوزيه واقي شمس','skin','tube','#f39200','SPF50+','لاروش واقي شمس'),
-('lrp-cicaplast','La Roche-Posay Cicaplast Baume B5','لاروش بوزيه سيكابلاست','skin','tube','#1b75bb','Baume B5','لاروش مرطب'),
+('lrp-cicaplast','La Roche-Posay Cicaplast Baume B5','لاروش بوزيه سيكابلاست','cream','tube','#1b75bb','Baume B5','لاروش مرطب'),
 ('ordinary-niacinamide','The Ordinary Niacinamide 10% + Zinc','ذا أوردينري نياسيناميد','skin','serum','#222222','Niacinamide','اوردينري سيروم'),
 ('ordinary-ha','The Ordinary Hyaluronic Acid 2% + B5','ذا أوردينري هيالورونيك','skin','serum','#222222','Hyaluronic','اوردينري سيروم'),
 ('ordinary-retinol','The Ordinary Retinol 0.5%','ذا أوردينري ريتينول','skin','serum','#222222','Retinol 0.5%','اوردينري ريتينول ثلاجة'),
 ('vitc-serum','Revox Just Vitamin C 20% Serum','ريفوكس سيروم فيتامين سي','skin','serum','#f28c00','Vitamin C','vitamin c فيتامين سي سيروم ثلاجة'),
-('retinol-cream','Hanskin Retinol Cream','هانسكين كريم ريتينول','skin','jar','#8e44ad','Retinol','retinol ريتينول'),
+('retinol-cream','Hanskin Retinol Cream','هانسكين كريم ريتينول','cream','jar','#8e44ad','Retinol','retinol ريتينول'),
 ('bioderma-sensibio','Bioderma Sensibio H2O','بيوديرما ميسيلار','skin','bottle','#e5007e','H2O','ميسيلار مزيل مكياج'),
 ('avene-water','Avène Thermal Spring Water','أفين ماء حراري','skin','spray','#e6007e','Thermal Water','افين بخاخ'),
 ('cetaphil','Cetaphil Gentle Skin Cleanser','سيتافيل غسول لطيف','skin','pump','#0067b1','Gentle','غسول سيتافيل'),
 ('vichy-m89','Vichy Minéral 89','فيشي مينرال ٨٩','skin','serum','#00205b','Minéral 89','فيشي سيروم'),
 ('neutrogena-hb','Neutrogena Hydro Boost','نيتروجينا هيدرو بوست','skin','jar','#0071ce','Hydro Boost','نيتروجينا مرطب'),
-('nivea-creme','NIVEA Creme','نيفيا كريم','skin','jar','#0e2a6b','Creme','نيفيا'),
+('nivea-creme','NIVEA Creme','نيفيا كريم','cream','jar','#0e2a6b','Creme','نيفيا'),
 ('eucerin-urea','Eucerin UreaRepair 10% Lotion','يوسيرين يوريا لوشن','skin','tube','#003e7e','UreaRepair','eucerin urea يوسيرين'),
 ('garnier-micellar','Garnier Micellar Water','غارنييه ميسيلار','skin','bottle','#e5007d','Micellar','قارنييه مزيل مكياج'),
 ('vaseline-lip','Vaseline Lip Therapy','فازلين شفايف','skin','jar','#5aa0d0','Lip','فازلين شفايف'),
@@ -89,7 +89,7 @@ def brand(name):
     if w[0] in ('The','Vitamin','Retinol') and len(w)>1: return ' '.join(w[:2])
     return w[0]
 def svg(form,c,name,sub,cat):
-    bg='#e8f7ef' if cat=='med' else '#ffeef3'
+    bg={'med':'#e8f7ef','cream':'#fff6dc'}.get(cat,'#ffeef3')
     b=brand(name); body=''
     if form=='box':
         body=f'''<path d="M30 52 L50 36 H138 L118 52Z" fill="{c}" opacity=".75"/><path d="M118 52 L138 36 V120 L118 136Z" fill="{c}" opacity=".55"/>
