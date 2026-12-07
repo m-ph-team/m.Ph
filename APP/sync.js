@@ -25,7 +25,10 @@ const W = {
     hello: 'أهلًا {n}', synced: 'بياناتك محفوظة ومتزامنة ✓', offline: 'بدون إنترنت: التعديلات بتنرفع أول ما يرجع النت',
     famCode: 'رمز العائلة', famHint: 'أرسل الرمز لأهلك، يدخلونه من جوالاتهم ويشوفون نفس الثلاجة.', share: 'شارك الرمز',
     members: 'أفراد العائلة', join: 'انضم لعائلة', joinHint: 'عندك رمز من أحد أهلك؟ اكتبه هنا.', joinBtn: 'انضم',
-    joinQ: 'بتنضم لعائلة ثانية، ومنتجاتك اللي في هذا الجوال بتنضاف لثلاجتهم. تكمل؟', joined: 'انضميت للعائلة ✓',
+    joinQ: 'تبي تنضم لهذي العائلة؟', joinWhat: 'وش نسوي بالأدوية والمنتجات اللي عندك الحين؟',
+    joinWith: 'انضم وأضف أدويتي لثلاجتهم', joinWithHint: 'أدويتك ومنتجاتك الحالية تنضاف لثلاجة العائلة ويشوفها الكل.',
+    joinWithout: 'انضم بدون أدويتي', joinWithoutHint: 'تشوف ثلاجة العائلة بس، وأدويتك الحالية ما تنضاف لهم.',
+    joinBack: 'تراجع، خلني على وضعي', joined: 'انضميت للعائلة ✓',
     badCode: 'الرمز غلط، تأكد منه', needEP: 'اكتب الإيميل وكلمة المرور', needName: 'اكتب اسمك', welcome: 'تم الدخول ✓',
     resetSent: 'أرسلنا لك رابط على إيميلك', outQ: 'تسجّل خروج؟ بياناتك بتبقى محفوظة في حسابك.',
     shareMsg: 'انضم لثلاجة العائلة في تطبيق الصيدلية الصغيرة. الرمز: {c}', copied: 'انسخ الرمز',
@@ -67,7 +70,10 @@ const W = {
     hello: 'Hi {n}', synced: 'Your data is saved and in sync ✓', offline: 'Offline: changes will upload when you are back online',
     famCode: 'Family code', famHint: 'Send this code to your family. They enter it on their phones and see the same fridge.', share: 'Share code',
     members: 'Family members', join: 'Join a family', joinHint: 'Got a code from someone in your family? Enter it here.', joinBtn: 'Join',
-    joinQ: "You'll join another family, and the products on this phone will be added to their fridge. Continue?", joined: 'You joined the family ✓',
+    joinQ: 'Join this family?', joinWhat: 'What should we do with the medicines and products you have now?',
+    joinWith: 'Join and add my medicines', joinWithHint: 'Your current medicines and products are added to the family fridge for everyone to see.',
+    joinWithout: 'Join without my medicines', joinWithoutHint: "You'll see the family fridge only. Your current medicines are not added to it.",
+    joinBack: 'Never mind, keep things as they are', joined: 'You joined the family ✓',
     badCode: 'Wrong code, check it again', needEP: 'Enter your email and password', needName: 'Enter your name', welcome: 'Signed in ✓',
     resetSent: 'We emailed you a reset link', outQ: 'Sign out? Your data stays saved in your account.',
     shareMsg: 'Join our family fridge in the Mini Pharmacy app. Code: {c}', copied: 'Copy the code',
@@ -293,16 +299,49 @@ async function join(code) {
   if (!inv || !inv.exists()) return M.toast(w('badCode'));
   const h = inv.data().home;
   if (h === home) return M.toast(w('joined'));
-  M.ask(w('joinQ'), async () => {
-    try {
-      busy = true; render();
-      await updateDoc(doc(db, 'homes', h), { members: arrayUnion(user.uid), [`names.${user.uid}`]: user.displayName || user.email || '', joinCode: code });
-      await setDoc(doc(db, 'users', user.uid), { home: h }, { merge: true });
-      stop();
-      home = h; M.S.mergeTo = h; M.S.cloud = h; M.saveLocal();
-      listen(); M.toast(w('joined'));
-    } catch (e) { console.warn('join', e); M.toast(w('badCode')); }
-    busy = false; render();
+  const bring = await joinChoice();
+  if (bring == null) return;
+  try {
+    busy = true; render();
+    await updateDoc(doc(db, 'homes', h), { members: arrayUnion(user.uid), [`names.${user.uid}`]: user.displayName || user.email || '', joinCode: code });
+    await setDoc(doc(db, 'users', user.uid), { home: h }, { merge: true });
+    stop();
+    home = h; M.S.cloud = h;
+    // with: this phone's lists are merged into the family's. without: they are only cleared from this
+    // phone's screen; nothing is deleted from the cloud (the old family's lists stay where they were).
+    if (bring) M.S.mergeTo = h; else { delete M.S.mergeTo; COLLS.forEach((c) => (M.S[c] = [])); }
+    M.saveLocal(); M.renderAll();
+    listen(); M.toast(w('joined'));
+  } catch (e) { console.warn('join', e); M.toast(w('badCode')); }
+  busy = false; render();
+}
+
+// Asks how to join: resolves true (bring my products), false (come without them) or null (cancel).
+function joinChoice() {
+  return new Promise((done) => {
+    let m = $('#joinm');
+    if (!m) {
+      m = document.createElement('div');
+      m.className = 'modal'; m.id = 'joinm'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+      document.body.appendChild(m);
+    }
+    const n = (M.S.items || []).length;
+    m.innerHTML = `<div class="sheet">
+      <h3>${w('joinQ')}</h3>
+      ${n ? `<p class="note">${w('joinWhat')}</p>` : ''}
+      <button class="btn wide" type="button" data-j="1" style="margin-top:14px">${w(n ? 'joinWith' : 'joinBtn')}</button>
+      ${n ? `<p class="note">${w('joinWithHint')}</p>
+      <button class="btn alt wide" type="button" data-j="0" style="margin-top:14px">${w('joinWithout')}</button>
+      <p class="note">${w('joinWithoutHint')}</p>` : ''}
+      <button class="btn alt wide" type="button" data-j="" style="margin-top:14px">${w('joinBack')}</button>
+    </div>`;
+    const close = (v) => { m.classList.remove('on'); m.onclick = null; done(v); };
+    m.onclick = (e) => {
+      if (e.target === m) return close(null);
+      const b = e.target.closest('[data-j]');
+      if (b) close(b.dataset.j === '' ? null : b.dataset.j === '1');
+    };
+    m.classList.add('on');
   });
 }
 
