@@ -25,7 +25,10 @@ const W = {
     hello: 'أهلًا {n}', synced: 'بياناتك محفوظة ومتزامنة ✓', offline: 'بدون إنترنت: التعديلات بتنرفع أول ما يرجع النت',
     famCode: 'رمز العائلة', famHint: 'أرسل الرمز لأهلك، يدخلونه من جوالاتهم ويشوفون نفس الثلاجة.', share: 'شارك الرمز',
     members: 'أفراد العائلة', join: 'انضم لعائلة', joinHint: 'عندك رمز من أحد أهلك؟ اكتبه هنا.', joinBtn: 'انضم',
-    joinQ: 'بتنضم لعائلة ثانية، ومنتجاتك اللي في هذا الجوال بتنضاف لثلاجتهم. تكمل؟', joined: 'انضميت للعائلة ✓',
+    joinQ: 'تبي تنضم لهذي العائلة؟', joinWhat: 'وش نسوي بالأدوية والمنتجات اللي عندك الحين؟',
+    joinWith: 'انضم وأضف أدويتي لثلاجتهم', joinWithHint: 'أدويتك ومنتجاتك الحالية تنضاف لثلاجة العائلة ويشوفها الكل.',
+    joinWithout: 'انضم بدون أدويتي', joinWithoutHint: 'تشوف ثلاجة العائلة بس، وأدويتك الحالية ما تنضاف لهم.',
+    joinBack: 'تراجع، خلني على وضعي', joined: 'انضميت للعائلة ✓',
     badCode: 'الرمز غلط، تأكد منه', needEP: 'اكتب الإيميل وكلمة المرور', needName: 'اكتب اسمك', welcome: 'تم الدخول ✓',
     resetSent: 'أرسلنا لك رابط على إيميلك', outQ: 'تسجّل خروج؟ بياناتك بتبقى محفوظة في حسابك.',
     shareMsg: 'انضم لثلاجة العائلة في تطبيق الصيدلية الصغيرة. الرمز: {c}', copied: 'انسخ الرمز',
@@ -36,7 +39,7 @@ const W = {
     alMail: 'التنبيهات على الإيميل', alMailOn: 'شغّل', alMailOff: 'وقّف', alMailIs: '✓ التنبيهات توصل على {m}',
     alTest: 'أرسل لي تنبيه تجربة', alLocal: 'هذا تنبيه من الجوال نفسه ✓ (تنبيه السيرفر بيوصل بعده)', alCode: 'رمز هذا الجوال: {c}', alNoShow: 'الآيفون رفض يعرض الإشعار: {e}', alTestSent: 'بيوصلك تنبيه تجربة خلال دقايق ✓', alDone: 'تم ✓',
     alBlocked: 'الإشعارات مقفلة لهذا التطبيق. فعّلها من إعدادات الجوال أو المتصفح.',
-    alIos: 'على الآيفون: أضف التطبيق للشاشة الرئيسية أول (زر المشاركة ← «إضافة إلى الشاشة الرئيسية»)، وافتحه من هناك، وبعدها شغّل الإشعارات.',
+    alIos: 'على الآيفون: أضف التطبيق للشاشة الرئيسية أول بالخطوات اللي فوق، وافتحه من أيقونته، وبعدها شغّل الإشعارات.',
     alSoon: 'التنبيهات تتجهّز، جرّب بعد كم دقيقة', alNoSupport: 'هذا المتصفح ما يدعم الإشعارات. جرّب كروم أو سفاري.', needMail: 'اكتب الإيميل',
     fr: 'الثلاجة الذكية', frSignIn: 'سجّل دخول أول، وبعدين نربط الثلاجة بعائلتك.',
     frHow: 'امسح الملصق المربع اللي على الثلاجة بكاميرا الجوال، أو اكتب الرمز المكتوب تحته.',
@@ -67,7 +70,10 @@ const W = {
     hello: 'Hi {n}', synced: 'Your data is saved and in sync ✓', offline: 'Offline: changes will upload when you are back online',
     famCode: 'Family code', famHint: 'Send this code to your family. They enter it on their phones and see the same fridge.', share: 'Share code',
     members: 'Family members', join: 'Join a family', joinHint: 'Got a code from someone in your family? Enter it here.', joinBtn: 'Join',
-    joinQ: "You'll join another family, and the products on this phone will be added to their fridge. Continue?", joined: 'You joined the family ✓',
+    joinQ: 'Join this family?', joinWhat: 'What should we do with the medicines and products you have now?',
+    joinWith: 'Join and add my medicines', joinWithHint: 'Your current medicines and products are added to the family fridge for everyone to see.',
+    joinWithout: 'Join without my medicines', joinWithoutHint: "You'll see the family fridge only. Your current medicines are not added to it.",
+    joinBack: 'Never mind, keep things as they are', joined: 'You joined the family ✓',
     badCode: 'Wrong code, check it again', needEP: 'Enter your email and password', needName: 'Enter your name', welcome: 'Signed in ✓',
     resetSent: 'We emailed you a reset link', outQ: 'Sign out? Your data stays saved in your account.',
     shareMsg: 'Join our family fridge in the Mini Pharmacy app. Code: {c}', copied: 'Copy the code',
@@ -78,7 +84,7 @@ const W = {
     alMail: 'Email alerts', alMailOn: 'Turn on', alMailOff: 'Turn off', alMailIs: '✓ Alerts go to {m}',
     alTest: 'Send me a test alert', alLocal: 'This alert comes from the phone itself ✓ (the server one follows)', alCode: 'This phone\'s code: {c}', alNoShow: 'The phone refused to show the notification: {e}', alTestSent: 'A test alert will arrive within a few minutes ✓', alDone: 'Done ✓',
     alBlocked: 'Notifications are blocked for this app. Turn them on in the phone or browser settings.',
-    alIos: 'On iPhone: first add the app to your Home Screen (Share button → “Add to Home Screen”), open it from there, then turn on notifications.',
+    alIos: 'On iPhone: first add the app to your Home Screen with the steps above, open it from its icon, then turn on notifications.',
     alSoon: 'Alerts are getting ready, try again in a few minutes', alNoSupport: "This browser doesn't support notifications. Try Chrome or Safari.", needMail: 'Enter the email',
     fr: 'Smart fridge', frSignIn: 'Sign in first, then link the fridge to your family.',
     frHow: 'Scan the QR sticker on the fridge with your phone camera, or type the code printed under it.',
@@ -116,7 +122,7 @@ function card() {
   if (!c) {
     c = document.createElement('div');
     c.className = 'card'; c.id = 'acct';
-    $('#scr-prefs h1').after(c);
+    $('#sub-fam .subbody').append(c);
   }
   return c;
 }
@@ -293,16 +299,49 @@ async function join(code) {
   if (!inv || !inv.exists()) return M.toast(w('badCode'));
   const h = inv.data().home;
   if (h === home) return M.toast(w('joined'));
-  M.ask(w('joinQ'), async () => {
-    try {
-      busy = true; render();
-      await updateDoc(doc(db, 'homes', h), { members: arrayUnion(user.uid), [`names.${user.uid}`]: user.displayName || user.email || '', joinCode: code });
-      await setDoc(doc(db, 'users', user.uid), { home: h }, { merge: true });
-      stop();
-      home = h; M.S.mergeTo = h; M.S.cloud = h; M.saveLocal();
-      listen(); M.toast(w('joined'));
-    } catch (e) { console.warn('join', e); M.toast(w('badCode')); }
-    busy = false; render();
+  const bring = await joinChoice();
+  if (bring == null) return;
+  try {
+    busy = true; render();
+    await updateDoc(doc(db, 'homes', h), { members: arrayUnion(user.uid), [`names.${user.uid}`]: user.displayName || user.email || '', joinCode: code });
+    await setDoc(doc(db, 'users', user.uid), { home: h }, { merge: true });
+    stop();
+    home = h; M.S.cloud = h;
+    // with: this phone's lists are merged into the family's. without: they are only cleared from this
+    // phone's screen; nothing is deleted from the cloud (the old family's lists stay where they were).
+    if (bring) M.S.mergeTo = h; else { delete M.S.mergeTo; COLLS.forEach((c) => (M.S[c] = [])); }
+    M.saveLocal(); M.renderAll();
+    listen(); M.toast(w('joined'));
+  } catch (e) { console.warn('join', e); M.toast(w('badCode')); }
+  busy = false; render();
+}
+
+// Asks how to join: resolves true (bring my products), false (come without them) or null (cancel).
+function joinChoice() {
+  return new Promise((done) => {
+    let m = $('#joinm');
+    if (!m) {
+      m = document.createElement('div');
+      m.className = 'modal'; m.id = 'joinm'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+      document.body.appendChild(m);
+    }
+    const n = (M.S.items || []).length;
+    m.innerHTML = `<div class="sheet">
+      <h3>${w('joinQ')}</h3>
+      ${n ? `<p class="note">${w('joinWhat')}</p>` : ''}
+      <button class="btn wide" type="button" data-j="1" style="margin-top:14px">${w(n ? 'joinWith' : 'joinBtn')}</button>
+      ${n ? `<p class="note">${w('joinWithHint')}</p>
+      <button class="btn alt wide" type="button" data-j="0" style="margin-top:14px">${w('joinWithout')}</button>
+      <p class="note">${w('joinWithoutHint')}</p>` : ''}
+      <button class="btn alt wide" type="button" data-j="" style="margin-top:14px">${w('joinBack')}</button>
+    </div>`;
+    const close = (v) => { m.classList.remove('on'); m.onclick = null; done(v); };
+    m.onclick = (e) => {
+      if (e.target === m) return close(null);
+      const b = e.target.closest('[data-j]');
+      if (b) close(b.dataset.j === '' ? null : b.dataset.j === '1');
+    };
+    m.classList.add('on');
   });
 }
 
@@ -349,7 +388,7 @@ async function linkFridge(id) {
   id = fridgeFromText(id);
   if (!id) return M.toast(w('frNotFound'));
   if (!CONFIG) return;
-  if (!user || !home || !homeDoc) { localStorage.setItem(PEND, id); location.hash = 'prefs'; M.toast(w('frSignIn')); return; }
+  if (!user || !home || !homeDoc) { localStorage.setItem(PEND, id); location.hash = 'prefs/fr'; M.toast(w('frSignIn')); return; }
   localStorage.removeItem(PEND);
   let s;
   try { s = await getDoc(doc(db, 'fridges', id)); } catch (e) { return M.toast(e?.code === 'permission-denied' ? w('frTaken') : errMsg(e)); }
@@ -360,7 +399,7 @@ async function linkFridge(id) {
     return M.toast(w('frAlready'));
   }
   if (d.home) return M.toast(w('frTaken'));
-  location.hash = 'prefs';
+  location.hash = 'prefs/fr';
   M.ask(w('frLinkQ', { id }), async () => {
     try {
       await updateDoc(doc(db, 'fridges', id), { home, cfg: fridgeCfg() });
@@ -379,12 +418,14 @@ async function fridgeCmd(op) {
   } catch (e) { console.warn('cmd', e); M.toast(errMsg(e)); return false; }
 }
 
+// unlock cards (RFID) are hidden until the card reader and lock are fitted: set to true to bring them back
+const SHOW_CARDS = false;
 function fridgeCard() {
   let c = $('#frcard');
   if (!c) {
     c = document.createElement('div');
     c.className = 'card'; c.id = 'frcard';
-    card().after(c);
+    $('#sub-fr .subbody').prepend(c);
   }
   return c;
 }
@@ -408,7 +449,7 @@ function renderFridge() {
   c.innerHTML = `<b>${w('fr')}</b>
     <p class="note"><span class="frdot ${on ? 'on' : ''}"></span> ${on ? w('frOn') : f.at ? w('frOff', { d: seen }) : w('frNever')}<br>
     ${w('frCode')}: <b dir="ltr">${esc(fridgeId)}</b></p>
-    ${f.hasLock === false ? `<p class="note">${w('frNoLock')}</p>` : `
+    ${f.hasLock === false || !SHOW_CARDS ? '' : `
     <p class="note" style="margin-top:12px"><b>${w('frCards')}</b></p>
     ${cardList ? `<ul class="mems frcards" style="margin-bottom:10px">${cardList}</ul>` : `<p class="note">${w('frNoCards')}</p>`}
     ${f.learn ? `<p class="note"><b>${w('frLearning')}</b></p>` : ''}
@@ -441,7 +482,7 @@ async function fridgeAction(a, b) {
   const id = fridgeFromText(location.search);
   if (id) {
     localStorage.setItem(PEND, id);
-    history.replaceState(null, '', location.pathname + '#prefs');
+    history.replaceState(null, '', location.pathname + '#prefs/fr');
     dispatchEvent(new HashChangeEvent('hashchange'));
   }
 }
@@ -498,7 +539,7 @@ function watchMe() {
 }
 function alertCard() {
   let c = $('#alcard');
-  if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'alcard'; card().after(c); }
+  if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'alcard'; $('#sub-al .subbody').append(c); }
   return c;
 }
 function renderAlerts() {

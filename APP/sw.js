@@ -1,6 +1,6 @@
 // Mini Pharmacy service worker: network first so the team's updates show up at once,
 // with a cached copy so the app still opens without internet.
-const CACHE = 'mph-v14';
+const CACHE = 'mph-v17';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './catalog/catalog.js', './vendor/zxing-reader.js', './vendor/zxing_reader.wasm', './sync.js', './firebase-config.js', './vendor/firebase.js'];
 
 self.addEventListener('install', (e) => {
@@ -32,8 +32,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   const keep = url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(url.host);
   if (!keep) return;
+  // the app's own files always ask the site if there is a newer copy (skip the phone's 10-minute browser cache),
+  // so a change shows up the next time the app is opened
+  const req = url.origin === location.origin ? new Request(e.request, { cache: 'no-cache' }) : e.request;
   e.respondWith(
-    fetch(e.request)
+    fetch(req)
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
