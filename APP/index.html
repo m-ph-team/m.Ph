@@ -550,6 +550,7 @@ input[type=time]{min-height:46px;font-size:16px;padding:0 10px;border:1.5px soli
 <div class="toast" id="toast" role="status"></div>
 
 <script src="catalog/catalog.js"></script>
+<script src="catalog/more.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -816,10 +817,11 @@ const sameCode=(a,b)=>String(a).replace(/^0+/,'')===String(b).replace(/^0+/,'');
 const fromCat=c=>({name:L()==='ar'?c.ar:c.en,cat:c.cat,photo:c.img,photo2:c.img2||'',auto:true,sub:L()==='ar'?c.en:c.ar});
 function findSug(q){
   const n=norm(q);if(!n)return[];const words=n.split(' ');
-  const hit=txt=>{const h=norm(txt);return words.every(w=>h.includes(w))?(h.startsWith(n)||h.split(' ').some(x=>x.startsWith(words[0]))?2:1):0};
+  const hitN=h=>words.every(w=>h.includes(w))?(h.startsWith(n)||h.split(' ').some(x=>x.startsWith(words[0]))?2:1):0,hit=txt=>hitN(norm(txt));
   const out=[],seen=new Set();
   S.lib.forEach(x=>{const sc=hit(x.name);if(sc){seen.add(norm(x.name));out.push({sc:sc+2,name:x.name,cat:x.cat,photo:x.photo,photo2:x.photo2,sub:t('mine')})}});
-  CAT.forEach(c=>{const sc=Math.max(hit(c.en),hit(c.ar),hit(c.kw)?1:0);const r=fromCat(c);if(sc&&!seen.has(norm(r.name)))out.push({sc,...r})});
+  /* the list has ~1,500 medicines: their search forms are worked out once, so typing stays fast */
+  CAT.forEach(c=>{const h=c._n||(c._n=[norm(c.en),norm(c.ar),norm(c.kw)]);const sc=Math.max(hitN(h[0]),hitN(h[1]),hitN(h[2])?1:0);if(!sc)return;const r=fromCat(c);if(!seen.has(norm(r.name)))out.push({sc,...r})});
   return out.sort((a,b)=>b.sc-a.sc).slice(0,8);
 }
 let sugList=[];
@@ -1034,7 +1036,7 @@ function remOpts(q){
   if(norm(q)){findSug(q).forEach(add);return out}
   S.items.filter(i=>i.cat==='med').forEach(i=>add({name:i.name,cat:'med',photo:i.photo||''}));
   S.lib.filter(i=>i.cat==='med').forEach(i=>add({name:i.name,cat:'med',photo:i.photo||''}));
-  CAT.filter(c=>c.cat==='med').forEach(c=>add(fromCat(c)));
+  CAT.filter(c=>c.cat==='med'&&!c.more).forEach(c=>add(fromCat(c)));
   return out.slice(0,80);
 }
 function drawRPick(typed){
