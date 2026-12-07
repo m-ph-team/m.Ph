@@ -28,3 +28,9 @@
 #define RELAY_ACTIVE_LOW true
 //    السولينويد ينفتح لما توصله الكهرباء (true). القفل المغناطيسي العكس (false)
 #define POWER_OPENS_LOCK true
+
+// 6) حساس الباب المغناطيسي (Reed switch): سلك COM على GPIO 27 وسلك NO على GND
+//    true = موصول (التطبيق يعرض الباب مفتوح أو مسكّر، وينبّه إذا ظل مفتوح دقيقة)
+#define DOOR_INSTALLED false
+//    إذا التطبيق يقول «مفتوح» والباب مسكّر، غيّرها لـ true
+#define DOOR_INVERT false

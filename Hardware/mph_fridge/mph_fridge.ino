@@ -20,6 +20,7 @@
             SCK -> GPIO 18   MOSI -> GPIO 23   MISO -> GPIO 19   IRQ -> (nothing)
     Relay   VCC -> VIN(5V)   GND -> GND   IN -> GPIO 26
             COM -> 12V +   NO -> lock red wire,  lock black wire -> 12V -
+    Door    magnetic reed switch: COM -> GPIO 27, NO -> GND (magnet on the door)   -> DOOR_INSTALLED
     LED on the board (GPIO 2): on = connected, blinking = waiting for a new card
 */
 #include <WiFi.h>
@@ -36,6 +37,12 @@
 #endif
 #ifndef WIFI_USER
 #define WIFI_USER ""
+#endif
+#ifndef DOOR_INSTALLED
+#define DOOR_INSTALLED false
+#endif
+#ifndef DOOR_INVERT
+#define DOOR_INVERT false
 #endif
 #ifndef SENSOR_TYPE
 #define SENSOR_TYPE 22
@@ -56,6 +63,7 @@
 #define RFID_RST 22
 #define LOCK_PIN 26
 #define LED_PIN 2
+#define DOOR_PIN 27     // magnetic door sensor: COM -> GPIO 27, NO -> GND
 
 // ---------- Firebase project (not secret) ----------
 static const char* API_KEY = "AIzaSyBPVhy1JXSvUruVB6A6snw4r6IIUMOWT9A";
@@ -70,6 +78,7 @@ const unsigned long SENSOR_MS = 5000;        // read the sensor
 const unsigned long OUT_ALERT_MS = 180000;   // out of range this long -> alert
 const unsigned long TOKEN_MS = 50UL * 60 * 1000;
 const int MAX_OPEN_SEC = 60;
+const unsigned long DOOR_ALERT_MS = 60000;   // door left open this long -> alert
 
 #if SENSOR_TYPE == 18
 OneWire oneWire(DHT_PIN);
@@ -94,6 +103,7 @@ String doneCmd;
 bool learning = false; unsigned long learnUntil = 0;
 unsigned long outSince = 0; bool outAlerted = false;
 String lastCard; unsigned long lastCardAt = 0, lastBadLog = 0;
+bool doorOpen = false, doorAlerted = false; unsigned long doorSince = 0, doorChange = 0; long long doorAtMs = 0;
 
 // Wi-Fi: normal (name + password) or university/company Wi-Fi that asks for a username (WPA2-Enterprise, PEAP)
 void wifiBegin() {
@@ -227,8 +237,12 @@ void sendStatus() {
   f += ",\"learn\":{\"booleanValue\":" + String(learning ? "true" : "false") + "}";
   f += ",\"rssi\":{\"integerValue\":\"" + String(WiFi.RSSI()) + "\"}";
   f += ",\"fw\":{\"stringValue\":\"" + String(FW) + "\"}";
-  static const char* keys[] = {"t", "h", "at", "locked", "until", "hasLock", "learn", "rssi", "fw"};
-  if (patch(f, keys, 9)) { needStatus = false; lastStatus = millis(); }
+  if (DOOR_INSTALLED) {
+    f += ",\"door\":{\"booleanValue\":" + String(doorOpen ? "true" : "false") + "}";
+    f += ",\"doorAt\":{\"integerValue\":\"" + ll(doorAtMs) + "\"}";
+  }
+  static const char* keys[] = {"t", "h", "at", "locked", "until", "hasLock", "learn", "rssi", "fw", "door", "doorAt"};
+  if (patch(f, keys, DOOR_INSTALLED ? 11 : 9)) { needStatus = false; lastStatus = millis(); }
 }
 
 // add a line to the family's "fridge log" in the app
@@ -345,12 +359,34 @@ void readSensor() {
   }
 }
 
+// ---------- door sensor ----------
+// magnet next to the switch (door closed) -> contact closed -> pin LOW
+bool readDoor() { return (digitalRead(DOOR_PIN) == HIGH) != DOOR_INVERT; }
+void checkDoor() {
+  if (!DOOR_INSTALLED) return;
+  bool now = readDoor();
+  unsigned long ms = millis();
+  if (now != doorOpen) {
+    if (!doorChange) doorChange = ms;
+    if (ms - doorChange < 150) return;   // ignore bounce
+    doorOpen = now; doorChange = 0;
+    doorAtMs = nowMs();
+    doorSince = ms; doorAlerted = false; needStatus = true;
+    Serial.println(doorOpen ? "🚪 Door opened" : "🚪 Door closed");
+  } else doorChange = 0;
+  if (doorOpen && !doorAlerted && ms - doorSince > DOOR_ALERT_MS) {
+    doorAlerted = true; needStatus = true;
+    logEvent("evDoorLong", "s", String((ms - doorSince) / 1000));
+  }
+}
+
 // ---------- setup + loop ----------
 void setup() {
   lockOutput(false);              // locked from the very first moment
   pinMode(LOCK_PIN, OUTPUT);
   lockOutput(false);
   pinMode(LED_PIN, OUTPUT); led(false);
+  if (DOOR_INSTALLED) { pinMode(DOOR_PIN, INPUT_PULLUP); delay(5); doorOpen = readDoor(); doorSince = millis(); }
   Serial.begin(115200);
   delay(200);
   Serial.println("\n=== m.Ph fridge ===");
@@ -388,6 +424,7 @@ void loop() {
   if (!locked && (long)(ms - openUntil) >= 0) closeLock();
   if (learning && (long)(ms - learnUntil) >= 0) { learning = false; needStatus = true; }
   checkCard();
+  checkDoor();
   if (ms - lastSensor >= SENSOR_MS) { lastSensor = ms; readSensor(); }
 
   bool online = WiFi.status() == WL_CONNECTED;
