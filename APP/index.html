@@ -1103,7 +1103,7 @@ document.addEventListener('keydown',e=>{if(!$('#pinm').classList.contains('on'))
 Object.assign(MPH,{renderAll,toast,ask,openScanner});
 setInterval(()=>{if(fr)MPH.setFridge(fr)},30000);
 applyLang();renderTemp();show();checkDue();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
 }
 </script>
 <script type="module" src="sync.js"></script>
