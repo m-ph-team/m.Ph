@@ -15,6 +15,10 @@
 
 حط الحساس داخل الثلاجة ومرّر السلك من طرف الباب، وخل الـ ESP32 برا الثلاجة (الرطوبة تضره).
 
+## التحميل بـ PlatformIO (VS Code)
+
+افتح مجلد `mph_fridge` في VS Code (فيه `platformio.ini` جاهز)، وسوّ `config.h` من `config.example.h`، واضغط Upload (السهم تحت). المكتبات تنزل لحالها.
+
 ## التحميل على الـ ESP32 (Arduino IDE 2)
 
 1. **File > Preferences > Additional boards manager URLs** وحط: `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
