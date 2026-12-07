@@ -418,6 +418,8 @@ async function fridgeCmd(op) {
   } catch (e) { console.warn('cmd', e); M.toast(errMsg(e)); return false; }
 }
 
+// unlock cards (RFID) are hidden until the card reader and lock are fitted: set to true to bring them back
+const SHOW_CARDS = false;
 function fridgeCard() {
   let c = $('#frcard');
   if (!c) {
@@ -447,7 +449,7 @@ function renderFridge() {
   c.innerHTML = `<b>${w('fr')}</b>
     <p class="note"><span class="frdot ${on ? 'on' : ''}"></span> ${on ? w('frOn') : f.at ? w('frOff', { d: seen }) : w('frNever')}<br>
     ${w('frCode')}: <b dir="ltr">${esc(fridgeId)}</b></p>
-    ${f.hasLock === false ? `<p class="note">${w('frNoLock')}</p>` : `
+    ${f.hasLock === false || !SHOW_CARDS ? '' : `
     <p class="note" style="margin-top:12px"><b>${w('frCards')}</b></p>
     ${cardList ? `<ul class="mems frcards" style="margin-bottom:10px">${cardList}</ul>` : `<p class="note">${w('frNoCards')}</p>`}
     ${f.learn ? `<p class="note"><b>${w('frLearning')}</b></p>` : ''}
