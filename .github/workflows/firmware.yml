@@ -29,9 +29,7 @@ jobs:
           pio run -e esp32dev
           mkdir -p out
           cp .pio/build/esp32dev/{bootloader.bin,partitions.bin,firmware.bin} out/
-          cp ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin out/
-          python -m esptool --chip esp32 merge-bin -o out/mph-fridge-0x0.bin \
-            0x1000 out/bootloader.bin 0x8000 out/partitions.bin 0xe000 out/boot_app0.bin 0x10000 out/firmware.bin
+          cp "$(find ~/.platformio/packages -name boot_app0.bin | head -1)" out/
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
