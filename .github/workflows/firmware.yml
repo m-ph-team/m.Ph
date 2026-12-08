@@ -1,0 +1,40 @@
+# Builds the fridge firmware (ESP32) so it can be uploaded from Chrome without installing anything.
+# The files have no Wi-Fi and no fridge secret inside: Wi-Fi is set from the fridge's own setup page,
+# and the fridge ID + secret are added as a separate settings file before uploading.
+name: Fridge firmware
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Hardware/mph_fridge/**'
+      - '.github/workflows/firmware.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install platformio
+      - name: Build
+        working-directory: Hardware/mph_fridge
+        run: |
+          sed -e 's/#define WIFI_NAME .*/#define WIFI_NAME ""/' \
+              -e 's/#define WIFI_PASS .*/#define WIFI_PASS ""/' \
+              -e 's/#define FRIDGE_ID .*/#define FRIDGE_ID ""/' \
+              -e 's/#define FRIDGE_KEY .*/#define FRIDGE_KEY ""/' config.example.h > config.h
+          pio run -e esp32dev
+          mkdir -p out
+          cp .pio/build/esp32dev/{bootloader.bin,partitions.bin,firmware.bin} out/
+          cp "$(find ~/.platformio/packages -name boot_app0.bin | head -1)" out/
+          ls -l out
+          # same files as text in the log too (for tools that can only read the log)
+          tar czf /tmp/fw.tgz -C out . && sha256sum /tmp/fw.tgz
+          echo "==FW-BEGIN=="; base64 -w 76 /tmp/fw.tgz; echo "==FW-END=="
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mph-fridge-firmware
+          path: Hardware/mph_fridge/out/
