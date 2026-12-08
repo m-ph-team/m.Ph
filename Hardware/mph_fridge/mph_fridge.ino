@@ -27,6 +27,8 @@
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 #include <Preferences.h>
+#include <WebServer.h>
+#include <DNSServer.h>
 #include <SPI.h>
 #include <time.h>
 #include <sys/time.h>
@@ -34,8 +36,14 @@
 #ifndef RFID_INSTALLED
 #define RFID_INSTALLED false
 #endif
+#ifndef WIFI_NAME
+#define WIFI_NAME ""
+#endif
 #ifndef WIFI_USER
 #define WIFI_USER ""
+#endif
+#ifndef WIFI_PASS
+#define WIFI_PASS ""
 #endif
 #ifndef SENSOR_TYPE
 #define SENSOR_TYPE 22
@@ -56,6 +64,7 @@
 #define RFID_RST 22
 #define LOCK_PIN 26
 #define LED_PIN 2
+#define BOOT_PIN 0   // the BOOT button on the board: hold 3 s = set up Wi-Fi again
 
 // ---------- Firebase project (not secret) ----------
 static const char* API_KEY = "AIzaSyBPVhy1JXSvUruVB6A6snw4r6IIUMOWT9A";
@@ -84,7 +93,7 @@ Preferences nvs;
 WiFiClientSecure fsTls, idTls;   // one connection for the database (kept open), one for sign-in
 HTTPClient fsHttp, idHttp;
 
-String fid, email, idToken, homeId, cards;   // cards = ",UID1,UID2," (kept in flash too)
+String fid, fkey, email, idToken, homeId, cards;   // cards = ",UID1,UID2," (kept in flash too)
 unsigned long tokenAt = 0, lastPoll = 0, lastStatus = 0, lastSensor = 0, lastWifiTry = 0;
 float tC = NAN, hum = NAN;
 float cfgMin = 2, cfgMax = 8; int cfgAuto = 30;
@@ -95,10 +104,86 @@ bool learning = false; unsigned long learnUntil = 0;
 unsigned long outSince = 0; bool outAlerted = false;
 String lastCard; unsigned long lastCardAt = 0, lastBadLog = 0;
 
-// Wi-Fi: normal (name + password) or university/company Wi-Fi that asks for a username (WPA2-Enterprise, PEAP)
+// Wi-Fi: normal (name + password) or university/company Wi-Fi that asks for a username (WPA2-Enterprise, PEAP).
+// The name/user/password come from the setup page (saved in flash). If nothing was saved, config.h is used.
+String wName, wUser, wPass;
+bool wifiEverOk = false;
 void wifiBegin() {
-  if (strlen(WIFI_USER) > 0) WiFi.begin(WIFI_NAME, WPA2_AUTH_PEAP, WIFI_USER, WIFI_USER, WIFI_PASS);
-  else WiFi.begin(WIFI_NAME, WIFI_PASS);
+  if (!wName.length()) return;
+  if (wUser.length()) WiFi.begin(wName.c_str(), WPA2_AUTH_PEAP, wUser.c_str(), wUser.c_str(), wPass.c_str());
+  else WiFi.begin(wName.c_str(), wPass.c_str());
+}
+
+// ---------- Wi-Fi setup page ----------
+// When the fridge has no Wi-Fi, or cannot connect in the first 45 s, it opens its own
+// network "mPh-<ID>". Join it from a phone: a page opens (or go to 192.168.4.1) to pick the Wi-Fi.
+WebServer web(80);
+DNSServer dns;
+bool portalOn = false;
+unsigned long portalAt = 0;
+String apName() { return "mPh-" + fid; }
+String esc(const String& v) { String o = v; o.replace("&", "&amp;"); o.replace("<", "&lt;"); o.replace("\"", "&quot;"); return o; }
+
+void pagePortal() {
+  int n = WiFi.scanNetworks();
+  String opts;
+  for (int i = 0; i < n && i < 25; i++) {
+    String s = WiFi.SSID(i); if (!s.length() || opts.indexOf(">" + esc(s) + "<") >= 0) continue;
+    opts += "<option>" + esc(s) + "</option>";
+  }
+  String h = F("<!doctype html><html lang=ar dir=rtl><head><meta charset=utf-8>"
+    "<meta name=viewport content='width=device-width,initial-scale=1'><title>m.Ph</title>"
+    "<style>body{font-family:system-ui,sans-serif;max-width:420px;margin:24px auto;padding:0 16px;background:#f4f8f7;color:#123}"
+    "h2{color:#0b6e63}label{display:block;margin:14px 0 4px;font-weight:600}input{width:100%;box-sizing:border-box;padding:12px;font-size:17px;"
+    "border:1px solid #9bb;border-radius:10px}button{margin-top:20px;width:100%;padding:14px;font-size:18px;background:#0b6e63;color:#fff;border:0;border-radius:12px}"
+    "small{color:#567}</style></head><body><h2>ثلاجة الصيدلية الصغيرة</h2><p>اختر شبكة الواي فاي التي ستتصل بها الثلاجة.</p>"
+    "<form method=post action=/save><label>اسم الشبكة</label><input name=n list=nets required autocomplete=off value='");
+  h += esc(wName);
+  h += F("'><datalist id=nets>");
+  h += opts;
+  h += F("</datalist><small>الثلاجة تتصل بشبكات 2.4GHz فقط.</small>"
+    "<label>اسم المستخدم</label><input name=u autocomplete=off value='");
+  h += esc(wUser);
+  h += F("'><small>لشبكة الجامعة أو العمل فقط. اتركه فارغًا لشبكة المنزل.</small>"
+    "<label>كلمة المرور</label><input name=p type=password autocomplete=off>"
+    "<button>حفظ واتصال</button></form><p><small>رمز الثلاجة: ");
+  h += fid;
+  h += F("</small></p></body></html>");
+  web.send(200, "text/html; charset=utf-8", h);
+}
+
+void pageSave() {
+  String n = web.arg("n"), u = web.arg("u"), p = web.arg("p");
+  n.trim(); u.trim();
+  if (!n.length()) { web.sendHeader("Location", "/"); web.send(302); return; }
+  nvs.putString("wname", n); nvs.putString("wuser", u); nvs.putString("wpass", p);
+  web.send(200, "text/html; charset=utf-8", F("<!doctype html><html lang=ar dir=rtl><head><meta charset=utf-8>"
+    "<meta name=viewport content='width=device-width,initial-scale=1'></head><body style='font-family:system-ui;text-align:center;padding:40px'>"
+    "<h2>تم الحفظ ✓</h2><p>الثلاجة تعيد التشغيل وتتصل بالشبكة الآن. أعد جوالك إلى شبكتك المعتادة.</p></body></html>"));
+  Serial.printf("✓ Wi-Fi saved: \"%s\"%s. Restarting…\n", n.c_str(), u.length() ? " (with username)" : "");
+  delay(1500);
+  ESP.restart();
+}
+
+void startPortal() {
+  if (portalOn) return;
+  portalOn = true; portalAt = millis();
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP(apName().c_str());
+  dns.start(53, "*", WiFi.softAPIP());
+  web.on("/", pagePortal);
+  web.on("/save", HTTP_POST, pageSave);
+  web.onNotFound([]() { web.sendHeader("Location", "http://192.168.4.1/"); web.send(302); });
+  web.begin();
+  Serial.printf("📶 Wi-Fi setup: join the network \"%s\" from your phone, then open 192.168.4.1\n", apName().c_str());
+}
+
+void stopPortal() {
+  if (!portalOn) return;
+  portalOn = false;
+  web.stop(); dns.stop();
+  WiFi.softAPdisconnect(true);
+  WiFi.mode(WIFI_STA);
 }
 
 // ---------- small helpers ----------
@@ -165,7 +250,7 @@ int request(const char* method, const String& url, const String& body, String& o
 }
 
 bool signIn() {
-  String body = String("{\"email\":\"") + email + "\",\"password\":\"" + FRIDGE_KEY + "\",\"returnSecureToken\":true}";
+  String body = String("{\"email\":\"") + email + "\",\"password\":\"" + fkey + "\",\"returnSecureToken\":true}";
   String out;
   const String base = "https://identitytoolkit.googleapis.com/v1/accounts:";
   int code = request("POST", base + "signInWithPassword?key=" + API_KEY, body, out, false);
@@ -355,11 +440,18 @@ void setup() {
   delay(200);
   Serial.println("\n=== m.Ph fridge ===");
 
-  fid = FRIDGE_ID; fid.toUpperCase();
-  email = fid; email.toLowerCase(); email += EMAIL_DOMAIN;
-
   nvs.begin("mph", false);
+  // fridge ID + secret: from config.h, or (ready-made firmware file) from the flash settings area
+  fid = nvs.getString("fid", FRIDGE_ID); fid.toUpperCase();
+  fkey = nvs.getString("fkey", FRIDGE_KEY);
+  email = fid; email.toLowerCase(); email += EMAIL_DOMAIN;
+  if (!fid.length() || !fkey.length()) Serial.println("✗ No fridge ID/secret: fill FRIDGE_ID and FRIDGE_KEY in config.h");
   cards = nvs.getString("cards", "");
+  wName = nvs.getString("wname", WIFI_NAME);
+  wUser = nvs.getString("wuser", WIFI_USER);
+  wPass = nvs.getString("wpass", WIFI_PASS);
+  if (wName == "اسم-الواي-فاي") wName = "";   // placeholder from config.example.h
+  pinMode(BOOT_PIN, INPUT_PULLUP);
   doneCmd = nvs.getString("done", "");
 
 #if SENSOR_TYPE == 18
@@ -377,13 +469,26 @@ void setup() {
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
-  wifiBegin();
-  Serial.printf("… Connecting to Wi-Fi \"%s\"\n", WIFI_NAME);
+  if (wName.length()) { wifiBegin(); Serial.printf("… Connecting to Wi-Fi \"%s\"\n", wName.c_str()); }
+  else startPortal();
   configTime(0, 0, "pool.ntp.org", "time.google.com");
 }
 
 void loop() {
   unsigned long ms = millis();
+  if (portalOn) { dns.processNextRequest(); web.handleClient(); }
+
+  // hold BOOT 3 s: forget the Wi-Fi and open the setup page
+  static unsigned long bootDown = 0;
+  if (digitalRead(BOOT_PIN) == LOW) {
+    if (!bootDown) bootDown = ms ? ms : 1;
+    else if (ms - bootDown > 3000) {
+      Serial.println("↺ Forgetting Wi-Fi");
+      nvs.remove("wname"); nvs.remove("wuser"); nvs.remove("wpass");
+      for (int i = 0; i < 10; i++) { led(i % 2); delay(100); }
+      ESP.restart();
+    }
+  } else bootDown = 0;
 
   if (!locked && (long)(ms - openUntil) >= 0) closeLock();
   if (learning && (long)(ms - learnUntil) >= 0) { learning = false; needStatus = true; }
@@ -392,12 +497,17 @@ void loop() {
 
   bool online = WiFi.status() == WL_CONNECTED;
   if (!online) {
-    led(false);
-    if (ms - lastWifiTry > 15000) { lastWifiTry = ms; WiFi.disconnect(); wifiBegin(); }
+    led(portalOn ? (ms / 1000) % 2 : false);   // slow blink = setup page is open
+    if (!wifiEverOk && ms > 45000) startPortal();   // never connected since power-on: open the setup page
+    if (portalOn) {
+      // trying the old Wi-Fi again would knock the phone off the setup page, so wait;
+      // after 10 min with no phone on it, restart and try the saved Wi-Fi again
+      if (wName.length() && ms - portalAt > 600000 && WiFi.softAPgetStationNum() == 0) ESP.restart();
+    } else if (wName.length() && ms - lastWifiTry > 15000) { lastWifiTry = ms; WiFi.disconnect(); wifiBegin(); }
     return;
   }
-  static bool said = false;
-  if (!said) { said = true; Serial.print("✓ Wi-Fi OK, IP "); Serial.println(WiFi.localIP()); }
+  if (!wifiEverOk) { wifiEverOk = true; Serial.print("✓ Wi-Fi OK, IP "); Serial.println(WiFi.localIP()); }
+  if (portalOn) stopPortal();
 
   if (learning) led((ms / 250) % 2); else led(idToken.length() > 0);
 
