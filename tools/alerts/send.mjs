@@ -8,7 +8,9 @@
 //   MAIL_PASS      a Gmail "app password" for that address
 // Phone notifications need no extra secret: their key pair is derived from FIREBASE_SA, and the
 // public half is written to each family's home doc (field vapid) for the app to subscribe with.
-// Without the mail secrets, emails are only printed (dry run).
+// Without the mail secrets, emails are skipped (dry run).
+// The repository is public, so its Actions logs are too: this script never prints emails, names,
+// medicines, alert texts or family/user ids. Only counts and status codes go to the log.
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import * as webpush from 'web-push';
@@ -49,13 +51,17 @@ const mailer = env.MAIL_USER && env.MAIL_PASS
 const W = {
   ar: {
     app: 'الصيدلية الصغيرة', exp: '{n} انتهت صلاحيته', today: '{n} تنتهي صلاحيته اليوم', soon: '{n} تنتهي صلاحيته بعد {d} يوم',
-    temp: 'حرارة الثلاجة {t}° خارج النطاق (من {a} إلى {b}°)', dose: 'موعد الدواء 💊 {n}{dose} الساعة {tm}',
+    temp: 'حرارة الثلاجة {t}° خارج النطاق (من {a} إلى {b}°)',
+    off: 'توقفت الثلاجة عن الإرسال منذ أكثر من 15 دقيقة. تأكد من توصيل الكهرباء والواي فاي.',
+    sensor: 'حساس الحرارة في الثلاجة لا يستجيب. تأكد من توصيل أسلاكه.', dose: 'موعد الدواء 💊 {n}{dose} الساعة {tm}',
     test: 'تجربة: التنبيهات مفعّلة ✓', subj: 'تنبيه من الصيدلية الصغيرة', open: 'افتح التطبيق', more: 'و{n} تنبيهات أخرى',
     foot: 'وصلتك هذه الرسالة لأنك فعّلت التنبيهات في تطبيق الصيدلية الصغيرة. يمكنك إيقافها من الإعدادات.',
   },
   en: {
     app: 'Mini Pharmacy', exp: '{n} has expired', today: '{n} expires today', soon: '{n} expires in {d} days',
-    temp: 'Fridge temperature {t}° is out of range ({a} to {b}°)', dose: 'Medicine time 💊 {n}{dose} at {tm}',
+    temp: 'Fridge temperature {t}° is out of range ({a} to {b}°)',
+    off: 'The fridge stopped sending more than 15 minutes ago. Check its power and Wi-Fi.',
+    sensor: "The fridge's temperature sensor is not responding. Check its wires.", dose: 'Medicine time 💊 {n}{dose} at {tm}',
     test: 'Test: alerts are working ✓', subj: 'Mini Pharmacy alert', open: 'Open the app', more: 'and {n} more alerts',
     foot: 'You got this email because alerts are on in the Mini Pharmacy app. Turn them off in Settings.',
   },
@@ -111,12 +117,18 @@ async function alertsFor(hs) {
     out.push({ key: `exp_${d.id}_${it.exp}_${stage}`, k: left < 0 ? 'exp' : left === 0 ? 'today' : 'soon', v: { n: it.name, d: left } });
   });
 
-  // 2) fridge temperature (fresh reading only), at most once an hour
+  // 2) the fridge: stopped sending (power or Wi-Fi), sensor not answering, or temperature out of range
   if (h.fridge) {
     const f = (await db.doc(`fridges/${h.fridge}`).get()).data();
-    if (f && typeof f.t === 'number' && f.at && NOW - f.at < 15 * 60e3) {
-      const a = f.cfg?.min ?? prefs.min, b = f.cfg?.max ?? prefs.max;
-      if (f.t < a || f.t > b) out.push({ key: `temp_${nowL.day}_${nowL.hm.slice(0, 2)}`, k: 'temp', v: { t: Math.round(f.t * 10) / 10, a, b } });
+    if (f?.at) {
+      if (NOW - f.at >= 15 * 60e3) {            // no reading for 15 minutes: once for each stop
+        out.push({ key: `off_${f.at}`, k: 'off', v: {} });
+      } else if (f.t === null) {                // the fridge is online but its sensor gives no reading: once a day
+        out.push({ key: `sensor_${nowL.day}`, k: 'sensor', v: {} });
+      } else if (typeof f.t === 'number') {     // at most once an hour
+        const a = f.cfg?.min ?? prefs.min, b = f.cfg?.max ?? prefs.max;
+        if (f.t < a || f.t > b) out.push({ key: `temp_${nowL.day}_${nowL.hm.slice(0, 2)}`, k: 'temp', v: { t: Math.round(f.t * 10) / 10, a, b } });
+      }
     }
   }
 
@@ -142,10 +154,10 @@ async function sendPush(uref, user, title, body) {
   const subs = Array.isArray(user.push) ? user.push : [];
   if (!subs.length) console.log('  no phone has notifications turned on for this person');
   for (const s of subs) {
-    if (!pushOn) { console.log('  [dry] push', s.endpoint?.slice(0, 40), title, body); continue; }
-    try { const r = await webpush.sendNotification(s, JSON.stringify({ title, body, url: APP_URL }), { TTL: 3600, urgency: 'high' }); console.log('  push sent to', new URL(s.endpoint).host, 'phone code', s.endpoint.slice(-6), r.statusCode); }
+    if (!pushOn) { console.log('  [dry] push'); continue; }
+    try { const r = await webpush.sendNotification(s, JSON.stringify({ title, body, url: APP_URL }), { TTL: 3600, urgency: 'high' }); console.log('  push sent', r.statusCode); }
     catch (e) {
-      console.log('  push failed', e.statusCode || e.message);
+      console.log('  push failed', e.statusCode || e.code || e.name);
       if (e.statusCode === 404 || e.statusCode === 410 || e.statusCode === 403) await uref.update({ push: FieldValue.arrayRemove(s) });
     }
   }
@@ -159,27 +171,27 @@ async function sendMail(to, lang, lines) {
     <ul style="padding-${dir === 'rtl' ? 'right' : 'left'}:20px">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
     <p><a href="${APP_URL}" style="background:#0b0b0b;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${esc(say(lang, 'open'))}</a></p>
     <p style="color:#888;font-size:12px">${esc(say(lang, 'foot'))}</p></div>`;
-  if (!mailer) { console.log('  [dry] email', to, subject, lines); return; }
+  if (!mailer) { console.log('  [dry] email (mail secrets not set)'); return; }
   await mailer.sendMail({ from: `"${say(lang, 'app')}" <${env.MAIL_USER}>`, to, subject, text: lines.join('\n') + '\n\n' + APP_URL, html });
 }
 async function deliver(uref, user, lines) {
   const lang = user.lang === 'en' ? 'en' : 'ar';
   const title = say(lang, 'app');
   const body = lines.length > 2 ? lines.slice(0, 2).join('\n') + '\n' + say(lang, 'more', { n: lines.length - 2 }) : lines.join('\n');
-  await sendPush(uref, user, title, body).catch((e) => console.log('  push error', e.message));
-  if (user.mail) await sendMail(user.mail, lang, lines).catch((e) => console.log('  mail error', e.message));
+  await sendPush(uref, user, title, body).catch((e) => console.log('  push error', e.code || e.name));
+  if (user.mail) await sendMail(user.mail, lang, lines).catch((e) => console.log('  mail error', e.code || e.responseCode || e.name));
 }
 
 /* ---------- main ---------- */
-let sentCount = 0;
+let sentCount = 0, homeNo = 0;
 const homes = await db.collection('homes').get();
 for (const hs of homes.docs) {
-  const h = hs.data();
+  const h = hs.data(); homeNo++;
   if (h.vapid !== VAPID.pub) await hs.ref.update({ vapid: VAPID.pub }); // the app subscribes with this key
   const members = Array.isArray(h.members) ? h.members : [];
   if (!members.length) continue;
   let due;
-  try { due = await alertsFor(hs); } catch (e) { console.log('home', hs.id, 'error', e.message); continue; }
+  try { due = await alertsFor(hs); } catch (e) { console.log('family', homeNo, 'error', e.code || e.name); continue; }
   // keep only alerts not sent before
   const fresh = [];
   for (const a of due) if (!(await hs.ref.collection('sent').doc(a.key).get()).exists) fresh.push(a);
@@ -191,7 +203,7 @@ for (const hs of homes.docs) {
     if (user.test && NOW - user.test < 3600e3) lines.unshift(say(lang, 'test')); // the "send me a test" button
     if (user.test) await us.ref.update({ test: FieldValue.delete() });
     if (!lines.length) continue;
-    console.log('home', hs.id, 'user', us.id, lines.length, 'alert(s)');
+    console.log('family', homeNo, ':', lines.length, 'alert(s) for one person');
     await deliver(us.ref, user, lines);
     sentCount += lines.length;
   }
