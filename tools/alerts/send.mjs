@@ -53,7 +53,7 @@ const W = {
     app: 'الصيدلية الصغيرة', exp: '{n} انتهت صلاحيته', today: '{n} تنتهي صلاحيته اليوم', soon: '{n} تنتهي صلاحيته بعد {d} يوم',
     temp: 'حرارة الثلاجة {t}° خارج النطاق (من {a} إلى {b}°)',
     off: 'توقفت الثلاجة عن الإرسال منذ أكثر من 15 دقيقة. تأكد من توصيل الكهرباء والواي فاي.',
-    sensor: 'حساس الحرارة في الثلاجة لا يستجيب. تأكد من توصيل أسلاكه.', dose: 'موعد الدواء 💊 {n}{dose} الساعة {tm}',
+    sensor: 'حساس الحرارة في الثلاجة لا يستجيب. تأكد من توصيل أسلاكه.', door: 'باب الثلاجة مفتوح منذ أكثر من دقيقتين. أغلقه للحفاظ على برودة الأدوية.', dose: 'موعد الدواء 💊 {n}{dose} الساعة {tm}',
     test: 'تجربة: التنبيهات مفعّلة ✓', subj: 'تنبيه من الصيدلية الصغيرة', open: 'افتح التطبيق', more: 'و{n} تنبيهات أخرى',
     foot: 'وصلتك هذه الرسالة لأنك فعّلت التنبيهات في تطبيق الصيدلية الصغيرة. يمكنك إيقافها من الإعدادات.',
   },
@@ -61,7 +61,7 @@ const W = {
     app: 'Mini Pharmacy', exp: '{n} has expired', today: '{n} expires today', soon: '{n} expires in {d} days',
     temp: 'Fridge temperature {t}° is out of range ({a} to {b}°)',
     off: 'The fridge stopped sending more than 15 minutes ago. Check its power and Wi-Fi.',
-    sensor: "The fridge's temperature sensor is not responding. Check its wires.", dose: 'Medicine time 💊 {n}{dose} at {tm}',
+    sensor: "The fridge's temperature sensor is not responding. Check its wires.", door: 'The fridge door has been open for more than 2 minutes. Close it to keep the medicines cool.', dose: 'Medicine time 💊 {n}{dose} at {tm}',
     test: 'Test: alerts are working ✓', subj: 'Mini Pharmacy alert', open: 'Open the app', more: 'and {n} more alerts',
     foot: 'You got this email because alerts are on in the Mini Pharmacy app. Turn them off in Settings.',
   },
@@ -128,6 +128,10 @@ async function alertsFor(hs) {
       } else if (typeof f.t === 'number') {     // at most once an hour
         const a = f.cfg?.min ?? prefs.min, b = f.cfg?.max ?? prefs.max;
         if (f.t < a || f.t > b) out.push({ key: `temp_${nowL.day}_${nowL.hm.slice(0, 2)}`, k: 'temp', v: { t: Math.round(f.t * 10) / 10, a, b } });
+      }
+      // door sensor: the door has stayed open for 2 minutes or more (once for each opening)
+      if (NOW - f.at < 15 * 60e3 && f.door === true && f.doorAt && NOW - f.doorAt >= 2 * 60e3) {
+        out.push({ key: `door_${f.doorAt}`, k: 'door', v: {} });
       }
     }
   }
