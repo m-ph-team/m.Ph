@@ -1,11 +1,17 @@
 name: Send alerts (phone + email)
 
-# Every 5 minutes: checks every family's medicines, fridge temperature and medicine times,
+# Started every minute by cron-job.org (and every 5 minutes by GitHub as a backup); send.mjs really checks
+# every 3 minutes, to stay inside the database's free daily reads. It checks every family's medicines, fridge temperature and medicine times,
 # then sends phone notifications and emails. GitHub may start a scheduled run a few minutes late.
 on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Check now (skip the every-3-minutes rule)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,3 +41,4 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          MPH_FORCE: ${{ inputs.force && '1' || '' }}

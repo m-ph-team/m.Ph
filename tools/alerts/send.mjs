@@ -22,6 +22,15 @@ const env = process.env;
 const NOW = env.MPH_NOW ? new Date(env.MPH_NOW) : new Date();
 const LATE = 40 * 60e3; // a medicine time is still sent up to 40 minutes late (the schedule can run late)
 
+// cron-job.org starts this job every minute, but each check reads the database, and the free plan allows
+// 50,000 reads a day for the whole project (app + fridge + this job). So the real check runs only on
+// minutes that are a multiple of MPH_EVERY_MIN (3). A manual run with "force" checks right away.
+const EVERY = Math.max(1, Number(env.MPH_EVERY_MIN || 3));
+if (!env.MPH_NOW && !env.MPH_FORCE && NOW.getUTCMinutes() % EVERY) {
+  console.log(`Not this minute: the check runs every ${EVERY} minutes.`);
+  process.exit(0);
+}
+
 if (env.FIRESTORE_EMULATOR_HOST) initializeApp({ projectId: env.GCLOUD_PROJECT || 'demo-mph' });
 else if (env.FIREBASE_SA) initializeApp({ credential: cert(JSON.parse(env.FIREBASE_SA)) });
 else { console.log('No FIREBASE_SA secret yet: nothing to check.'); process.exit(0); }
