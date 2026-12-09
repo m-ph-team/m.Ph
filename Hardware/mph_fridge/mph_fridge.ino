@@ -46,6 +46,12 @@
 #ifndef WIFI_PASS
 #define WIFI_PASS ""
 #endif
+#ifndef DOOR_INSTALLED
+#define DOOR_INSTALLED false
+#endif
+#ifndef DOOR_INVERT
+#define DOOR_INVERT false
+#endif
 #ifndef SENSOR_TYPE
 #define SENSOR_TYPE 22
 #endif
@@ -65,13 +71,14 @@
 #define RFID_RST 22
 #define LOCK_PIN 26
 #define LED_PIN 2
+#define DOOR_PIN 27     // magnetic door sensor: COM -> GPIO 27, NO -> GND
 #define BOOT_PIN 0   // the BOOT button on the board: hold 3 s = set up Wi-Fi again
 
 // ---------- Firebase project (not secret) ----------
 static const char* API_KEY = "AIzaSyBPVhy1JXSvUruVB6A6snw4r6IIUMOWT9A";
 static const char* FS = "https://firestore.googleapis.com/v1/projects/m-ph-79978/databases/(default)/documents/";
 static const char* EMAIL_DOMAIN = "@fridge.m-ph-79978.firebaseapp.com";
-static const char* FW = "1.1";
+static const char* FW = "1.2";
 
 // Google root certificates (from pki.goog, Google Trust Services). The fridge only talks to
 // firestore.googleapis.com and identitytoolkit.googleapis.com; their certificates chain to one of these.

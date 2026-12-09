@@ -2,3 +2,4 @@
 Hardware/mph_fridge/config.h
 Hardware/mph_fridge/.pio/
 Hardware/mph_fridge/.vscode/
+secrets.h

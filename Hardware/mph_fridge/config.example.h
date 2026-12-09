@@ -1,8 +1,6 @@
 // ===== إعدادات الثلاجة | Fridge settings =====
 // انسخ هذا الملف باسم config.h وعبّي القيم. config.h ما ينرفع على GitHub.
 // Copy this file to config.h and fill it in. config.h is never uploaded to GitHub.
-#include "secrets.h"
-wifi.begin(WIFI_SSID, WIFI_PASSWORD);
 
 // 1) الواي فاي (لازم 2.4GHz، الـ ESP32 ما يشوف شبكات 5GHz)
 //    تقدر تخليها فاضية "": الثلاجة تفتح شبكة اسمها mPh-<رمز الثلاجة>، ادخلها من جوالك
@@ -35,6 +33,6 @@ wifi.begin(WIFI_SSID, WIFI_PASSWORD);
 
 // 6) حساس الباب المغناطيسي (Reed switch): سلك COM على GPIO 27 وسلك NO على GND
 //    true = موصول (التطبيق يعرض الباب مفتوح أو مسكّر، وينبّه إذا ظل مفتوح دقيقة)
-#define DOOR_INSTALLED false
+#define DOOR_INSTALLED true
 //    إذا التطبيق يقول «مفتوح» والباب مسكّر، غيّرها لـ true
 #define DOOR_INVERT false
