@@ -1,1 +1,2 @@
-
+#define WIFI_SSID"E5785_6A13"
+#deifne WIFI_PASSWORD"3tuBNAEdn4q"
