@@ -52,7 +52,7 @@ const W = {
     frAddCard: 'أضف بطاقة', frLearn: 'قرّب البطاقة الجديدة من قارئ الثلاجة خلال 30 ثانية', frLearning: 'الثلاجة بانتظار البطاقة…',
     frCard: 'بطاقة {n}', frDelCardQ: 'هل تريد حذف هذه البطاقة؟ لن تتمكن من فتح الثلاجة بها بعد ذلك.', frUnlink: 'إلغاء ربط الثلاجة',
     frUnlinkQ: 'هل تريد إلغاء ربط الثلاجة بعائلتك؟ يمكنك ربطها مرة أخرى بالملصق.', frUnlinked: 'أُلغي ربط الثلاجة',
-    frDoorOpen: 'الباب مفتوح', frDoorShut: 'الباب مغلق', frNoLock: 'يعمل القفل وحده ببطاقته الخاصة، ويعرض التطبيق الحرارة والرطوبة والتنبيهات.', frOffline: 'الثلاجة غير متصلة بالإنترنت حاليًا',
+    frDoorOpen: 'الباب مفتوح', frDoorShut: 'الباب مغلق', frDoorInv: 'اعكس حالة الباب', frDoorInvHint: 'إذا ظهر الباب مفتوحًا وهو مغلق، فاضغط الزر أدناه.', frDoorInvDone: 'أُرسل الأمر، وستتحدّث حالة الباب خلال ثوانٍ', frNoLock: 'يعمل القفل وحده ببطاقته الخاصة، ويعرض التطبيق الحرارة والرطوبة والتنبيهات.', frOffline: 'الثلاجة غير متصلة بالإنترنت حاليًا',
     e: {
       'auth/invalid-credential': 'البريد الإلكتروني أو كلمة المرور غير صحيحة', 'auth/wrong-password': 'كلمة المرور غير صحيحة',
       'auth/user-not-found': 'لا يوجد حساب بهذا البريد الإلكتروني', 'auth/email-already-in-use': 'هذا البريد الإلكتروني مسجّل مسبقًا. اضغط «لديّ حساب»',
@@ -97,7 +97,7 @@ const W = {
     frAddCard: 'Add card', frLearn: 'Hold the new card to the fridge reader within 30 seconds', frLearning: 'The fridge is waiting for the card…',
     frCard: 'Card {n}', frDelCardQ: 'Remove this card? It will no longer open the fridge.', frUnlink: 'Unlink fridge',
     frUnlinkQ: 'Unlink the fridge from your family? You can link it again with the sticker.', frUnlinked: 'Fridge unlinked',
-    frDoorOpen: 'Door open', frDoorShut: 'Door closed', frNoLock: 'The lock works on its own with its own card; the app shows temperature, humidity and alerts.', frOffline: 'The fridge is offline right now',
+    frDoorOpen: 'Door open', frDoorShut: 'Door closed', frDoorInv: 'Flip door state', frDoorInvHint: 'If the door shows open while it is closed, tap the button below.', frDoorInvDone: 'Sent. The door state will update in a few seconds', frNoLock: 'The lock works on its own with its own card; the app shows temperature, humidity and alerts.', frOffline: 'The fridge is offline right now',
     e: {
       'auth/invalid-credential': 'Wrong email or password', 'auth/wrong-password': 'Wrong password',
       'auth/user-not-found': 'No account with this email', 'auth/email-already-in-use': 'This email already has an account. Tap “I have an account”',
@@ -364,7 +364,11 @@ const fridgeFromText = (txt) => {
   const m = s.match(/[?&#]fridge=([A-Za-z0-9]{6,12})\b/) || s.match(/^(?:MPH-FRIDGE:)?([A-Za-z0-9]{6,12})$/i);
   return m ? m[1].toUpperCase() : null;
 };
-const fridgeCfg = () => ({ min: M.S.prefs.min, max: M.S.prefs.max, auto: M.S.prefs.auto });
+const fridgeCfg = () => {
+  const c = { min: M.S.prefs.min, max: M.S.prefs.max, auto: M.S.prefs.auto };
+  if (typeof fridge?.cfg?.doorInv === 'boolean') c.doorInv = fridge.cfg.doorInv;   // keep the door sensor setting
+  return c;
+};
 const fridgeOnline = () => !!(fridge && fridge.at && Date.now() - fridge.at < 180000);
 const me = () => (user && (user.displayName || user.email)) || '';
 
@@ -450,6 +454,7 @@ function renderFridge() {
     <p class="note"><span class="frdot ${on ? 'on' : ''}"></span> ${on ? w('frOn') : f.at ? w('frOff', { d: seen }) : w('frNever')}<br>
     ${on && typeof f.door === 'boolean' ? `🚪 ${w(f.door ? 'frDoorOpen' : 'frDoorShut')}<br>` : ''}
     ${w('frCode')}: <b dir="ltr">${esc(fridgeId)}</b></p>
+    ${on && typeof f.door === 'boolean' ? `<p class="note">${w('frDoorInvHint')}</p><button class="btn alt wide" type="button" data-acc="frdoorinv">${w('frDoorInv')}</button>` : ''}
     ${f.hasLock === false || !SHOW_CARDS ? '' : `
     <p class="note" style="margin-top:12px"><b>${w('frCards')}</b></p>
     ${cardList ? `<ul class="mems frcards" style="margin-bottom:10px">${cardList}</ul>` : `<p class="note">${w('frNoCards')}</p>`}
@@ -463,7 +468,10 @@ async function fridgeAction(a, b) {
   if (a === 'frscan') M.openScanner && M.openScanner();
   else if (a === 'frlink') await linkFridge($('#a-fr')?.value);
   else if (a === 'frlearn') { if (await fridgeCmd('learn')) M.toast(w('frLearn')); }
-  else if (a === 'frdel') {
+  else if (a === 'frdoorinv') {
+    const cur = typeof fridge?.dinv === 'boolean' ? fridge.dinv : !!fridge?.cfg?.doorInv;
+    updateDoc(doc(db, 'fridges', fridgeId), { 'cfg.doorInv': !cur }).then(() => M.toast(w('frDoorInvDone'))).catch((e) => M.toast(errMsg(e)));
+  } else if (a === 'frdel') {
     const u = b.dataset.card;
     M.ask(w('frDelCardQ'), () => updateDoc(doc(db, 'fridges', fridgeId), { cards: arrayRemove(u) }).catch((e) => M.toast(errMsg(e))));
   } else if (a === 'frunlink') {

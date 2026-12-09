@@ -78,7 +78,7 @@
 static const char* API_KEY = "AIzaSyBPVhy1JXSvUruVB6A6snw4r6IIUMOWT9A";
 static const char* FS = "https://firestore.googleapis.com/v1/projects/m-ph-79978/databases/(default)/documents/";
 static const char* EMAIL_DOMAIN = "@fridge.m-ph-79978.firebaseapp.com";
-static const char* FW = "1.2";
+static const char* FW = "1.3";
 
 // Google root certificates (from pki.goog, Google Trust Services). The fridge only talks to
 // firestore.googleapis.com and identitytoolkit.googleapis.com; their certificates chain to one of these.
@@ -193,6 +193,7 @@ bool learning = false; unsigned long learnUntil = 0;
 unsigned long outSince = 0; bool outAlerted = false;
 int sensorFails = 0;   // failed readings in a row
 String lastCard; unsigned long lastCardAt = 0, lastBadLog = 0;
+bool doorInv = DOOR_INVERT;   // the app can flip it (cfg.doorInv) without a new upload
 bool doorOpen = false, doorAlerted = false; unsigned long doorSince = 0, doorChange = 0; long long doorAtMs = 0;
 
 // Wi-Fi: normal (name + password) or university/company Wi-Fi that asks for a username (WPA2-Enterprise, PEAP).
@@ -406,9 +407,10 @@ void sendStatus() {
   if (DOOR_INSTALLED) {
     f += ",\"door\":{\"booleanValue\":" + String(doorOpen ? "true" : "false") + "}";
     f += ",\"doorAt\":{\"integerValue\":\"" + ll(doorAtMs) + "\"}";
+    f += ",\"dinv\":{\"booleanValue\":" + String(doorInv ? "true" : "false") + "}";
   }
-  static const char* keys[] = {"t", "h", "at", "locked", "until", "hasLock", "learn", "rssi", "fw", "door", "doorAt"};
-  if (patch(f, keys, DOOR_INSTALLED ? 11 : 9)) { needStatus = false; lastStatus = millis(); }
+  static const char* keys[] = {"t", "h", "at", "locked", "until", "hasLock", "learn", "rssi", "fw", "door", "doorAt", "dinv"};
+  if (patch(f, keys, DOOR_INSTALLED ? 12 : 9)) { needStatus = false; lastStatus = millis(); }
 }
 
 // add a line to the family's "fridge log" in the app
@@ -443,6 +445,10 @@ void poll() {
 
   JsonVariantConst c = f["cfg"]["mapValue"]["fields"];
   cfgMin = dnum(c["min"], 2); cfgMax = dnum(c["max"], 8); cfgAuto = (int)dnum(c["auto"], 30);
+  if (c["doorInv"]["booleanValue"].is<bool>()) {
+    bool v = c["doorInv"]["booleanValue"].as<bool>();
+    if (v != doorInv) { doorInv = v; needStatus = true; Serial.printf("🚪 Door sensor flipped from the app (%s)\n", v ? "inverted" : "normal"); }
+  }
 
   // cards list (the app can remove cards)
   String nc = ",";
@@ -538,7 +544,7 @@ void readSensor() {
 
 // ---------- door sensor ----------
 // magnet next to the switch (door closed) -> contact closed -> pin LOW
-bool readDoor() { return (digitalRead(DOOR_PIN) == HIGH) != DOOR_INVERT; }
+bool readDoor() { return (digitalRead(DOOR_PIN) == HIGH) != doorInv; }
 void checkDoor() {
   if (!DOOR_INSTALLED) return;
   bool now = readDoor();
