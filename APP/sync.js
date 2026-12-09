@@ -388,7 +388,7 @@ async function linkFridge(id) {
   id = fridgeFromText(id);
   if (!id) return M.toast(w('frNotFound'));
   if (!CONFIG) return;
-  if (!user || !home || !homeDoc) { localStorage.setItem(PEND, id); location.hash = 'prefs/fr'; M.toast(w('frSignIn')); return; }
+  if (!user || !home || !homeDoc) { localStorage.setItem(PEND, id); M.go ? M.go('prefs/fr') : (location.hash = 'prefs/fr'); M.toast(w('frSignIn')); return; }
   localStorage.removeItem(PEND);
   let s;
   try { s = await getDoc(doc(db, 'fridges', id)); } catch (e) { return M.toast(e?.code === 'permission-denied' ? w('frTaken') : errMsg(e)); }
@@ -399,7 +399,7 @@ async function linkFridge(id) {
     return M.toast(w('frAlready'));
   }
   if (d.home) return M.toast(w('frTaken'));
-  location.hash = 'prefs/fr';
+  M.go ? M.go('prefs/fr') : (location.hash = 'prefs/fr');
   M.ask(w('frLinkQ', { id }), async () => {
     try {
       await updateDoc(doc(db, 'fridges', id), { home, cfg: fridgeCfg() });
