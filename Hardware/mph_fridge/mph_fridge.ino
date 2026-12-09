@@ -78,7 +78,7 @@
 static const char* API_KEY = "AIzaSyBPVhy1JXSvUruVB6A6snw4r6IIUMOWT9A";
 static const char* FS = "https://firestore.googleapis.com/v1/projects/m-ph-79978/databases/(default)/documents/";
 static const char* EMAIL_DOMAIN = "@fridge.m-ph-79978.firebaseapp.com";
-static const char* FW = "1.3";
+static const char* FW = "1.4";
 
 // Google root certificates (from pki.goog, Google Trust Services). The fridge only talks to
 // firestore.googleapis.com and identitytoolkit.googleapis.com; their certificates chain to one of these.
@@ -160,7 +160,10 @@ static const char GOOGLE_ROOT_CA[] PROGMEM =
   ;
 
 // ---------- timing ----------
-const unsigned long POLL_MS = 3000;          // check for "open" from the app
+// how often the fridge reads its settings from the app. With a lock or card reader it must answer
+// "open" quickly (3 s); without them once a minute is enough and keeps the free daily reads of the
+// database (50,000) from running out.
+const unsigned long POLL_MS = (LOCK_INSTALLED || RFID_INSTALLED) ? 3000 : 60000;
 const unsigned long STATUS_MS = 60000;       // send temperature
 const unsigned long SENSOR_MS = 5000;        // read the sensor
 const unsigned long OUT_ALERT_MS = 180000;   // out of range this long -> alert
